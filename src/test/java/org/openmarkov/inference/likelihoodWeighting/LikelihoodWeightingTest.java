@@ -21,6 +21,7 @@ import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.UniformPotential;
+import org.openmarkov.core.model.network.potential.canonical.TuningModelPotential;
 import org.openmarkov.inference.variableElimination.VarEliminationBN;
 
 /**
@@ -31,7 +32,7 @@ public class LikelihoodWeightingTest
     private ProbNet             net;
     private LikelihoodWeighting lwAlgorithm;
     private ArrayList<Variable> variables;
-    private double              delta = 0.1;
+    private double              delta = 0.01;
 
     /**
      * @throws java.lang.Exception
@@ -40,55 +41,14 @@ public class LikelihoodWeightingTest
     public void setUp ()
         throws Exception
     {
-        net = new ProbNet ();
-        variables = new ArrayList<Variable> ();
-        variables.add (new Variable ("A", 2));
-        variables.add (new Variable ("B", 2));
-        variables.add (new Variable ("C", 2));
-        variables.add (new Variable ("D", 2));
-        variables.add (new Variable ("E", 2));
-        for (Variable variable : variables)
-        {
-            net.addVariable (variable, NodeType.CHANCE);
-        }
-        net.addLink (net.getProbNode ("A"), net.getProbNode ("B"), true);
-        net.addLink (net.getProbNode ("A"), net.getProbNode ("C"), true);
-        net.addLink (net.getProbNode ("B"), net.getProbNode ("D"), true);
-        net.addLink (net.getProbNode ("B"), net.getProbNode ("E"), true);
-        net.addLink (net.getProbNode ("C"), net.getProbNode ("D"), true);
-
-        // A
-        UniformPotential aPotential = new UniformPotential (PotentialRole.JOINT_PROBABILITY,
-                                                            variables.get (0));
-        net.addPotential (aPotential);
-        
-        // A -> B
-        TablePotential abPotential = new TablePotential (PotentialRole.CONDITIONAL_PROBABILITY,
-                                                         variables.get (1), variables.get (0));
-        abPotential.values = new double[] {0.7, 0.3, 0.2, 0.8};
-        net.addPotential (abPotential);
-        // A -> C
-        TablePotential acPotential = new TablePotential (PotentialRole.CONDITIONAL_PROBABILITY,
-                                                         variables.get (2), variables.get (0));
-        acPotential.values = new double[] {0.6, 0.4, 0.25, 0.75};
-        net.addPotential (acPotential);
-        // B -> D
-        TablePotential bcdPotential = new TablePotential (PotentialRole.CONDITIONAL_PROBABILITY,
-                                                         variables.get (3), variables.get (1), variables.get (2));
-        bcdPotential.values = new double[] {0.5, 0.5, 0.5, 0.5, 0.7, 0.3, 0.2, 0.8};
-        net.addPotential (bcdPotential);
-        // C -> E
-        TablePotential cePotential = new TablePotential (PotentialRole.CONDITIONAL_PROBABILITY,
-                                                         variables.get (4), variables.get (2));
-        cePotential.values = new double[] {0.6, 0.4, 0.25, 0.75};
-        net.addPotential (cePotential);
-        lwAlgorithm = new LikelihoodWeighting (net);
+        net = buildTestNet ();
     }
 
     @Test
     public void testTopologicalSorting ()
         throws Exception
     {
+        lwAlgorithm = new LikelihoodWeighting (net);
         net.addLink (net.getProbNode ("C"), net.getProbNode ("B"), true);
         ArrayList<Variable> variablesToSort = new ArrayList<Variable> ();
         variablesToSort.add (net.getVariable ("B"));
@@ -104,21 +64,155 @@ public class LikelihoodWeightingTest
     public void testSampling ()
         throws Exception
     {
+        lwAlgorithm = new LikelihoodWeighting (net);
         HashMap<Variable, Finding> findings = new HashMap<Variable, Finding> ();
         // Evidence: B = B1
         findings.put (variables.get (1), new Finding (variables.get (1), 1));
         lwAlgorithm.setEvidence (new EvidenceCase (findings));
         HashMap<Variable, Potential> lwInferenceResult = lwAlgorithm.getIndividualProbabilities ();
-        
         VarEliminationBN varEliminationAlgorithm = new VarEliminationBN (net);
         varEliminationAlgorithm.setEvidence (new EvidenceCase (findings));
         HashMap<Variable, Potential> veInferenceResult = varEliminationAlgorithm.getIndividualProbabilities ();
-
-        for(Variable variable : variables)
+        for (Variable variable : variables)
         {
             Assert.assertArrayEquals (((TablePotential) veInferenceResult.get (variable)).values,
                                       ((TablePotential) lwInferenceResult.get (variable)).values,
                                       delta);
         }
+    }
+
+    @Test
+    public void testICISampling ()
+        throws Exception
+    {
+        ProbNet testNet = buildTuningTestNet ();
+        HashMap<Variable, Finding> findings = new HashMap<Variable, Finding> ();
+        // Evidence: X2 = decreased
+        findings.put (variables.get (1), new Finding (variables.get (1), 2));
+        lwAlgorithm = new LikelihoodWeighting (testNet);
+        lwAlgorithm.setEvidence (new EvidenceCase (findings));
+        HashMap<Variable, Potential> lwInferenceResult = lwAlgorithm.getIndividualProbabilities ();
+        VarEliminationBN varEliminationAlgorithm = new VarEliminationBN (testNet);
+        varEliminationAlgorithm.setEvidence (new EvidenceCase (findings));
+        HashMap<Variable, Potential> veInferenceResult = varEliminationAlgorithm.getIndividualProbabilities ();
+        for (Variable variable : variables)
+        {
+            Assert.assertArrayEquals (((TablePotential) veInferenceResult.get (variable)).values,
+                                      ((TablePotential) lwInferenceResult.get (variable)).values,
+                                      delta);
+        }
+    }
+
+    private ProbNet buildTestNet ()
+        throws Exception
+    {
+        ProbNet testNet = new ProbNet ();
+        variables = new ArrayList<Variable> ();
+        variables.add (new Variable ("A", 2));
+        variables.add (new Variable ("B", 2));
+        variables.add (new Variable ("C", 2));
+        variables.add (new Variable ("D", 2));
+        variables.add (new Variable ("E", 2));
+        for (Variable variable : variables)
+        {
+            testNet.addVariable (variable, NodeType.CHANCE);
+        }
+        testNet.addLink (testNet.getProbNode ("A"), testNet.getProbNode ("B"), true);
+        testNet.addLink (testNet.getProbNode ("A"), testNet.getProbNode ("C"), true);
+        testNet.addLink (testNet.getProbNode ("B"), testNet.getProbNode ("D"), true);
+        testNet.addLink (testNet.getProbNode ("B"), testNet.getProbNode ("E"), true);
+        testNet.addLink (testNet.getProbNode ("C"), testNet.getProbNode ("D"), true);
+        // A
+        UniformPotential aPotential = new UniformPotential (PotentialRole.JOINT_PROBABILITY,
+                                                            variables.get (0));
+        testNet.addPotential (aPotential);
+        // A -> B
+        TablePotential abPotential = new TablePotential (PotentialRole.CONDITIONAL_PROBABILITY,
+                                                         variables.get (1), variables.get (0));
+        abPotential.values = new double[] {0.7, 0.3, 0.2, 0.8};
+        testNet.addPotential (abPotential);
+        // A -> C
+        TablePotential acPotential = new TablePotential (PotentialRole.CONDITIONAL_PROBABILITY,
+                                                         variables.get (2), variables.get (0));
+        acPotential.values = new double[] {0.6, 0.4, 0.25, 0.75};
+        testNet.addPotential (acPotential);
+        // B -> D
+        TablePotential bcdPotential = new TablePotential (PotentialRole.CONDITIONAL_PROBABILITY,
+                                                          variables.get (3), variables.get (1),
+                                                          variables.get (2));
+        bcdPotential.values = new double[] {0.5, 0.5, 0.5, 0.5, 0.7, 0.3, 0.2, 0.8};
+        testNet.addPotential (bcdPotential);
+        // C -> E
+        TablePotential cePotential = new TablePotential (PotentialRole.CONDITIONAL_PROBABILITY,
+                                                         variables.get (4), variables.get (2));
+        cePotential.values = new double[] {0.6, 0.4, 0.25, 0.75};
+        testNet.addPotential (cePotential);
+        return testNet;
+    }
+
+    private ProbNet buildTuningTestNet ()
+        throws Exception
+    {
+        ProbNet testNet = new ProbNet ();
+        variables = new ArrayList<Variable> ();
+        variables.add (new Variable ("X1", 3));// 0
+        variables.add (new Variable ("X2", 3));// 1
+        variables.add (new Variable ("X3", 3));// 2
+        variables.add (new Variable ("C", 3));// 3
+        variables.add (new Variable ("A1", 3));// 4
+        variables.add (new Variable ("Y", 3));// 5
+        for (Variable variable : variables)
+        {
+            testNet.addVariable (variable, NodeType.CHANCE);
+        }
+        testNet.addLink (testNet.getProbNode ("C"), testNet.getProbNode ("A1"), true);
+        testNet.addLink (testNet.getProbNode ("X1"), testNet.getProbNode ("A1"), true);
+        testNet.addLink (testNet.getProbNode ("A1"), testNet.getProbNode ("Y"), true);
+        testNet.addLink (testNet.getProbNode ("X2"), testNet.getProbNode ("Y"), true);
+        testNet.addLink (testNet.getProbNode ("X3"), testNet.getProbNode ("Y"), true);
+        // X1
+        TablePotential x1Potential = new TablePotential (PotentialRole.CONDITIONAL_PROBABILITY,
+                                                         variables.get (0));
+        x1Potential.values = new double[] {0.1, 0.7, 0.2};
+        testNet.addPotential (x1Potential);
+        // X2
+        TablePotential x2Potential = new TablePotential (PotentialRole.CONDITIONAL_PROBABILITY,
+                                                         variables.get (1));
+        x2Potential.values = new double[] {0.3, 0.6, 0.1};
+        testNet.addPotential (x2Potential);
+        // X3
+        TablePotential x3Potential = new TablePotential (PotentialRole.CONDITIONAL_PROBABILITY,
+                                                         variables.get (2));
+        x3Potential.values = new double[] {0.1, 0.8, 0.1};
+        testNet.addPotential (x3Potential);
+        // C
+        TablePotential cPotential = new TablePotential (PotentialRole.CONDITIONAL_PROBABILITY,
+                                                        variables.get (3));
+        cPotential.values = new double[] {0.3, 0.4, 0.3};
+        testNet.addPotential (cPotential);
+        // C, X1 -> A1
+        TablePotential cX1A1Potential = new TablePotential (PotentialRole.CONDITIONAL_PROBABILITY,
+                                                            variables.get (4), variables.get (3),
+                                                            variables.get (0));
+        cX1A1Potential.values = new double[] {0.9, 0.1, 0.0, 0.0, 1.0, 0.0, 0.0, 0.1, 0.9, 0.6,
+                0.4, 0.0, 0.0, 1.0, 0.0, 0.0, 0.6, 0.4, 0.28, 0.68, 0.04, 0.0, 1.0, 0.0, 0.07,
+                0.67, 0.26};
+        testNet.addPotential (cX1A1Potential);
+        // A1, X2, X3 -> Y
+        TuningModelPotential tuningPotential = new TuningModelPotential (variables.get (5),
+                                                                         variables.get (4),
+                                                                         variables.get (1),
+                                                                         variables.get (2));
+        // Noisy A1
+        tuningPotential.setNoisyParameters (variables.get (4), new double[] {0.9, 0.1, 0.0, 0.0,
+                1.0, 0.0, 0.0, 0.1, 0.9});
+        // Noisy X2
+        tuningPotential.setNoisyParameters (variables.get (1), new double[] {0.95, 0.05, 0.0, 0.0,
+                1.0, 0.0, 0.0, 0.05, 0.95});
+        // Noisy X3
+        tuningPotential.setNoisyParameters (variables.get (2), new double[] {0.92, 0.08, 0.0, 0.0,
+                1.0, 0.0, 0.0, 0.08, 0.92});
+        testNet.addPotential (tuningPotential);
+        return testNet;
     }
 }

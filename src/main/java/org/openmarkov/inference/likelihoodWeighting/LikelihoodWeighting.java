@@ -45,6 +45,8 @@ import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOp
 @InferenceAnnotation(name = "LikelihoodWeighting")
 public class LikelihoodWeighting extends InferenceAlgorithm
 {
+    private static final int SAMPLE_SIZE = 10000;
+    
     public LikelihoodWeighting (ProbNet probNet)
         throws NotEvaluableNetworkException
     {
@@ -83,6 +85,9 @@ public class LikelihoodWeighting extends InferenceAlgorithm
                 variablesToSample.add (variable);
             }
         }
+        // Order variables to sample ancestrally
+        variablesToSample = sortTopologically(probNet, variablesToSample);
+        
         ArrayList<Potential> potentialsToSample = new ArrayList<Potential> ();
         for(Variable variable: variablesToSample)
         {
@@ -95,11 +100,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         {
             potentialsOfEvidence.add (probNet.getProbNode (variable).getPotentials ().get (0));
         }
-        // Order variables to sample ancestrally
-        variablesToSample = sortTopologically(probNet, variablesToSample);
-        // Loop through sampling until we reach sample limit
-        
-        // 
+
         ArrayList<int[]> parentIndexes = new ArrayList<int[]> ();
         for(Potential potential: potentialsOfEvidence)
         {
@@ -131,10 +132,11 @@ public class LikelihoodWeighting extends InferenceAlgorithm
             }
             accumulatedProbabilities.add (accumulatedProbability);
         }        
-        
-        for (int i = 0; i < 1000; ++i)
+
+        // Loop through sampling until we reach sample limit
+        Random randomGenerator = new Random ();
+        for (int i = 0; i < SAMPLE_SIZE; ++i)
         {
-            Random randomGenerator = new Random ();
             // Sample
             for(Potential potential: potentialsToSample)
             {

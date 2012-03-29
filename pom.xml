@@ -104,5 +104,4 @@
             <url>http://openmarkov.org:8081/nexus/content/repositories/snapshots/</url>
         </snapshotRepository>
     </distributionManagement>
-</project>  
 </project>

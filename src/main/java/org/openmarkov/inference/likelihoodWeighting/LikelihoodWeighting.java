@@ -98,7 +98,13 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         ArrayList<Potential> potentialsOfEvidence = new ArrayList<Potential> ();
         for(Variable variable: variablesOfEvidence)
         {
-            potentialsOfEvidence.add (probNet.getProbNode (variable).getPotentials ().get (0));
+        	try
+        	{
+        		potentialsOfEvidence.add (probNet.getProbNode (variable).getPotentials ().get (0));
+        	}catch(NullPointerException e)
+        	{
+        		throw new NullPointerException("Variable " + variable.getName() + "has no Potential");
+        	}
         }
 
         ArrayList<int[]> parentIndexes = new ArrayList<int[]> ();
@@ -148,7 +154,6 @@ public class LikelihoodWeighting extends InferenceAlgorithm
             for(Potential potential: potentialsOfEvidence)
             {
                 weight*= potential.getProbability (sampledStateIndexes);
-                
             }
             for(int j = 0; j < variablesOfInterest.size (); j++)
             {
@@ -156,13 +161,19 @@ public class LikelihoodWeighting extends InferenceAlgorithm
             }
             
         }
-        // Normalize
-        for (int i=0; i < variablesOfInterest.size (); ++i){
-            TablePotential jointProbability = new TablePotential (PotentialRole.JOINT_PROBABILITY,
-                                                                  variablesOfInterest.get (i));
-            jointProbability.values = accumulatedProbabilities.get (i);
-            individualProbabilities.put (variablesOfInterest.get (i),
-                                         DiscretePotentialOperations.normalize (jointProbability));
+        try
+        {
+	        // Normalize
+	        for (int i=0; i < variablesOfInterest.size (); ++i){
+	            TablePotential jointProbability = new TablePotential (PotentialRole.JOINT_PROBABILITY,
+	                                                                  variablesOfInterest.get (i));
+	            jointProbability.values = accumulatedProbabilities.get (i);
+	            individualProbabilities.put (variablesOfInterest.get (i),
+	                                         DiscretePotentialOperations.normalize (jointProbability));
+	        }
+        }catch(NormalizeNullVectorException e)
+        {
+        	throw new IncompatibleEvidenceException();
         }
         return individualProbabilities;
     }

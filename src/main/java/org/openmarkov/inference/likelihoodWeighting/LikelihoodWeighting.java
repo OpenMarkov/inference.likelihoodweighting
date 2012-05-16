@@ -8,6 +8,7 @@ package org.openmarkov.inference.likelihoodWeighting;
  */
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Hashtable;
 import java.util.Random;
 import java.util.Stack;
 
@@ -27,6 +28,7 @@ import org.openmarkov.core.inference.StrategyUtilities;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.model.graph.Graph;
 import org.openmarkov.core.model.graph.Node;
+import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
@@ -56,8 +58,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
     @Override
     public boolean isEvaluable (ProbNet probNet)
     {
-        // Only Bayesian networks
-        return probNet.hasConstraint (OnlyChanceNodes.class);
+        return true;
     }
 
     @Override
@@ -196,20 +197,42 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         return getIndividualProbabilities(variablesOfInterest);
     }
 
-    @Override
-    public StrategyUtilities getUtilityTables ()
-        throws NotEnoughMemoryException,
-        WrongGraphStructureException,
-        ConstraintViolationException,
-        CanNotDoEditException,
-        DoEditException,
-        NonProjectablePotentialException,
-        WrongCriterionException,
-        ProbNodeNotFoundException
-    {
-        // TODO Auto-generated method stub
-        return null;
-    }
+    public Hashtable<Variable, Double> getExpectedUtilities ()
+            throws NotEnoughMemoryException,
+            WrongGraphStructureException,
+            ConstraintViolationException,
+            CanNotDoEditException,
+            DoEditException,
+            NonProjectablePotentialException,
+            WrongCriterionException,
+            NotEvaluableNetworkException,
+            ProbNodeNotFoundException,
+            IncompatibleEvidenceException,
+            NormalizeNullVectorException
+        {
+    	HashMap<Variable, Potential> individualProbabilities = null;
+    	try {
+			individualProbabilities = getIndividualProbabilities ();
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+    	Hashtable<Variable, Double> expectedUtilities = new Hashtable<Variable, Double>(); 
+    	ArrayList<Variable> utilityVariables = probNet.getVariables(NodeType.UTILITY);
+    	for(Variable utilityVariable: utilityVariables)
+    	{
+    		Potential utilityPotential = probNet.getPotentials(utilityVariable).get(0);
+    		ArrayList<Potential> potentials = new ArrayList<Potential>();
+    		potentials.add(utilityPotential);
+    		for(Variable variable: utilityPotential.getVariables())
+    		{
+    			potentials.add(individualProbabilities.get(variable));
+    		}
+    		ArrayList<Variable> variablesToEliminate = new ArrayList<Variable>(utilityPotential.getVariables());
+    		variablesToEliminate.add(utilityVariable);
+    		TablePotential potential = DiscretePotentialOperations.multiplyAndMarginalize(potentials, new ArrayList<Variable>(), variablesToEliminate);
+    		expectedUtilities.put(utilityVariable, potential.values[0]);
+    	}
+    	return expectedUtilities;        }
     
 
     /**
@@ -261,5 +284,15 @@ public class LikelihoodWeighting extends InferenceAlgorithm
             }
         }        
         return sortedVariables;
-    }    
+    }
+
+	@Override
+	public StrategyUtilities getUtilityTables()
+			throws NotEnoughMemoryException, WrongGraphStructureException,
+			ConstraintViolationException, CanNotDoEditException,
+			DoEditException, NonProjectablePotentialException,
+			WrongCriterionException, ProbNodeNotFoundException {
+		// TODO Auto-generated method stub
+		return null;
+	}    
 }

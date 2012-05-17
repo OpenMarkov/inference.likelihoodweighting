@@ -69,10 +69,10 @@ public class LikelihoodWeightingTest
         // Evidence: B = B1
         findings.put (variables.get (1), new Finding (variables.get (1), 1));
         lwAlgorithm.setEvidence (new EvidenceCase (findings));
-        HashMap<Variable, Potential> lwInferenceResult = lwAlgorithm.getIndividualProbabilities ();
+        HashMap<Variable, TablePotential> lwInferenceResult = lwAlgorithm.getProbsAndUtilities ();
         VarEliminationBN varEliminationAlgorithm = new VarEliminationBN (net);
         varEliminationAlgorithm.setEvidence (new EvidenceCase (findings));
-        HashMap<Variable, Potential> veInferenceResult = varEliminationAlgorithm.getIndividualProbabilities ();
+        HashMap<Variable, TablePotential> veInferenceResult = varEliminationAlgorithm.getProbsAndUtilities ();
         for (Variable variable : variables)
         {
             Assert.assertArrayEquals (((TablePotential) veInferenceResult.get (variable)).values,
@@ -91,10 +91,10 @@ public class LikelihoodWeightingTest
         findings.put (variables.get (1), new Finding (variables.get (1), 2));
         lwAlgorithm = new LikelihoodWeighting (testNet);
         lwAlgorithm.setEvidence (new EvidenceCase (findings));
-        HashMap<Variable, Potential> lwInferenceResult = lwAlgorithm.getIndividualProbabilities ();
+        HashMap<Variable, TablePotential> lwInferenceResult = lwAlgorithm.getProbsAndUtilities ();
         VarEliminationBN varEliminationAlgorithm = new VarEliminationBN (testNet);
         varEliminationAlgorithm.setEvidence (new EvidenceCase (findings));
-        HashMap<Variable, Potential> veInferenceResult = varEliminationAlgorithm.getIndividualProbabilities ();
+        HashMap<Variable, TablePotential> veInferenceResult = varEliminationAlgorithm.getProbsAndUtilities ();
         for (Variable variable : variables)
         {
             Assert.assertArrayEquals (((TablePotential) veInferenceResult.get (variable)).values,

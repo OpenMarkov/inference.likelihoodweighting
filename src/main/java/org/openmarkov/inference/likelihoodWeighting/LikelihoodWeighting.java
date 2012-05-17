@@ -62,21 +62,13 @@ public class LikelihoodWeighting extends InferenceAlgorithm
     }
 
     @Override
-    public HashMap<Variable, Potential> getIndividualProbabilities (ArrayList<Variable> variablesOfInterest)
+    public HashMap<Variable, TablePotential> getProbsAndUtilities (ArrayList<Variable> variablesOfInterest)
         throws NotEnoughMemoryException,
         NormalizeNullVectorException,
-        DoEditException,
-        ConstraintViolationException,
-        CanNotDoEditException,
-        NotEvaluableNetworkException,
-        NonProjectablePotentialException,
-        WrongCriterionException,
-        WrongGraphStructureException,
-        ProbNodeNotFoundException,
         IncompatibleEvidenceException
     {
-        HashMap<Variable, Potential> individualProbabilities;
-        individualProbabilities = new HashMap<Variable, Potential> ();
+        HashMap<Variable, TablePotential> individualProbabilities;
+        individualProbabilities = new HashMap<Variable, TablePotential> ();
         // List of variables to sample
         ArrayList<Variable> variablesToSample = new ArrayList<Variable>();
         for(Variable variable:  variablesOfInterest)
@@ -180,21 +172,13 @@ public class LikelihoodWeighting extends InferenceAlgorithm
     }
 
     @Override
-    public HashMap<Variable, Potential> getIndividualProbabilities ()
+    public HashMap<Variable, TablePotential> getProbsAndUtilities ()
         throws NotEnoughMemoryException,
         NormalizeNullVectorException,
-        DoEditException,
-        ConstraintViolationException,
-        CanNotDoEditException,
-        NotEvaluableNetworkException,
-        NonProjectablePotentialException,
-        WrongCriterionException,
-        WrongGraphStructureException,
-        ProbNodeNotFoundException,
         IncompatibleEvidenceException
     {
         ArrayList<Variable> variablesOfInterest = probNet.getChanceAndDecisionVariables ();
-        return getIndividualProbabilities(variablesOfInterest);
+        return getProbsAndUtilities(variablesOfInterest);
     }
 
     public Hashtable<Variable, Double> getExpectedUtilities ()
@@ -210,9 +194,9 @@ public class LikelihoodWeighting extends InferenceAlgorithm
             IncompatibleEvidenceException,
             NormalizeNullVectorException
         {
-    	HashMap<Variable, Potential> individualProbabilities = null;
+    	HashMap<Variable, TablePotential> individualProbabilities = null;
     	try {
-			individualProbabilities = getIndividualProbabilities ();
+			individualProbabilities = getProbsAndUtilities();
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
@@ -286,12 +270,28 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         return sortedVariables;
     }
 
+
 	@Override
-	public StrategyUtilities getUtilityTables()
-			throws NotEnoughMemoryException, WrongGraphStructureException,
-			ConstraintViolationException, CanNotDoEditException,
-			DoEditException, NonProjectablePotentialException,
-			WrongCriterionException, ProbNodeNotFoundException {
+	public HashMap<Variable, TablePotential> getStrategy()
+			throws NotEnoughMemoryException, IncompatibleEvidenceException,
+			NormalizeNullVectorException {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	@Override
+	public TablePotential getGlobalUtility() throws NotEnoughMemoryException,
+			IncompatibleEvidenceException, NormalizeNullVectorException {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+
+	
+	@Override
+	public TablePotential getJointProbability(ArrayList<Variable> variables)
+			throws NotEnoughMemoryException, IncompatibleEvidenceException,
+			NormalizeNullVectorException {
 		// TODO Auto-generated method stub
 		return null;
 	}    

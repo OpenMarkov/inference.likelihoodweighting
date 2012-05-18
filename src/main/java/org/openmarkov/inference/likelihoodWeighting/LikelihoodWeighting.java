@@ -168,39 +168,6 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         {
         	throw new IncompatibleEvidenceException();
         }
-        return individualProbabilities;
-    }
-
-    @Override
-    public HashMap<Variable, TablePotential> getProbsAndUtilities ()
-        throws NotEnoughMemoryException,
-        NormalizeNullVectorException,
-        IncompatibleEvidenceException
-    {
-        ArrayList<Variable> variablesOfInterest = probNet.getChanceAndDecisionVariables ();
-        return getProbsAndUtilities(variablesOfInterest);
-    }
-
-    public Hashtable<Variable, Double> getExpectedUtilities ()
-            throws NotEnoughMemoryException,
-            WrongGraphStructureException,
-            ConstraintViolationException,
-            CanNotDoEditException,
-            DoEditException,
-            NonProjectablePotentialException,
-            WrongCriterionException,
-            NotEvaluableNetworkException,
-            ProbNodeNotFoundException,
-            IncompatibleEvidenceException,
-            NormalizeNullVectorException
-        {
-    	HashMap<Variable, TablePotential> individualProbabilities = null;
-    	try {
-			individualProbabilities = getProbsAndUtilities();
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
-    	Hashtable<Variable, Double> expectedUtilities = new Hashtable<Variable, Double>(); 
     	ArrayList<Variable> utilityVariables = probNet.getVariables(NodeType.UTILITY);
     	for(Variable utilityVariable: utilityVariables)
     	{
@@ -214,10 +181,20 @@ public class LikelihoodWeighting extends InferenceAlgorithm
     		ArrayList<Variable> variablesToEliminate = new ArrayList<Variable>(utilityPotential.getVariables());
     		variablesToEliminate.add(utilityVariable);
     		TablePotential potential = DiscretePotentialOperations.multiplyAndMarginalize(potentials, new ArrayList<Variable>(), variablesToEliminate);
-    		expectedUtilities.put(utilityVariable, potential.values[0]);
-    	}
-    	return expectedUtilities;        }
-    
+    		individualProbabilities.put(utilityVariable, potential);
+    	}        
+        return individualProbabilities;
+    }
+
+    @Override
+    public HashMap<Variable, TablePotential> getProbsAndUtilities ()
+        throws NotEnoughMemoryException,
+        NormalizeNullVectorException,
+        IncompatibleEvidenceException
+    {
+        ArrayList<Variable> variablesOfInterest = probNet.getChanceAndDecisionVariables ();
+        return getProbsAndUtilities(variablesOfInterest);
+    }  
 
     /**
      * Uses the algorithm by Kahn (1962)

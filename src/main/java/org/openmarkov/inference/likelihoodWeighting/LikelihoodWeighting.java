@@ -8,23 +8,14 @@ package org.openmarkov.inference.likelihoodWeighting;
  */
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Hashtable;
 import java.util.Random;
 import java.util.Stack;
 
-import org.openmarkov.core.exception.CanNotDoEditException;
-import org.openmarkov.core.exception.ConstraintViolationException;
-import org.openmarkov.core.exception.DoEditException;
-import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NormalizeNullVectorException;
 import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
-import org.openmarkov.core.exception.ProbNodeNotFoundException;
-import org.openmarkov.core.exception.WrongCriterionException;
-import org.openmarkov.core.exception.WrongGraphStructureException;
 import org.openmarkov.core.inference.IncompatibleEvidenceException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
-import org.openmarkov.core.inference.StrategyUtilities;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.model.graph.Graph;
 import org.openmarkov.core.model.graph.Node;
@@ -32,9 +23,9 @@ import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.constraint.OnlyChanceNodes;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
+import org.openmarkov.core.model.network.potential.SumPotential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 
@@ -67,8 +58,8 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         NormalizeNullVectorException,
         IncompatibleEvidenceException
     {
-        HashMap<Variable, TablePotential> individualProbabilities;
-        individualProbabilities = new HashMap<Variable, TablePotential> ();
+        HashMap<Variable, TablePotential> probsAndUtilities;
+        probsAndUtilities = new HashMap<Variable, TablePotential> ();
         // List of variables to sample
         ArrayList<Variable> variablesToSample = new ArrayList<Variable>();
         for(Variable variable:  variablesOfInterest)
@@ -120,7 +111,14 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         ArrayList<double[]> accumulatedProbabilities = new ArrayList<double[]> (variablesOfInterest.size ());
         for(Variable variable:  variablesOfInterest)
         {
-            double[] accumulatedProbability = new double[variable.getNumStates ()];
+            double[] accumulatedProbability = null;
+            if(NodeType.UTILITY != probNet.getProbNode(variable).getNodeType())
+            {
+            	accumulatedProbability = new double[variable.getNumStates ()];
+            }else
+            {
+            	accumulatedProbability = new double[1];
+            }
             for(int i= 0; i < accumulatedProbability.length; ++i)
             {
                 accumulatedProbability[i]=0.0;
@@ -134,13 +132,21 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 
         // Loop through sampling until we reach sample limit
         Random randomGenerator = new Random ();
+        double accumulatedWeight = 0.0;
+        HashMap<Variable, Double> utilities = new HashMap<Variable, Double> ();
         for (int i = 0; i < SAMPLE_SIZE; ++i)
         {
             // Sample
             for(Potential potential: potentialsToSample)
             {
-                sampledStateIndexes.put (potential.getVariable (0),
+            	if(potential.getPotentialRole() != PotentialRole.UTILITY)
+            	{
+            		sampledStateIndexes.put (potential.getVariable (0),
                                          potential.sample (randomGenerator, sampledStateIndexes));
+            	}else
+            	{
+            		utilities.put(potential.getUtilityVariable(), potential.getUtility(sampledStateIndexes, utilities));
+            	}
             }
             // Weight
             double weight = 1.0;
@@ -150,40 +156,40 @@ public class LikelihoodWeighting extends InferenceAlgorithm
             }
             for(int j = 0; j < variablesOfInterest.size (); j++)
             {
-                accumulatedProbabilities.get (j)[sampledStateIndexes.get(variablesOfInterest.get (j))] += weight;
+            	if(accumulatedProbabilities.get(j).length > 1)
+            	{
+            		accumulatedProbabilities.get (j)[sampledStateIndexes.get(variablesOfInterest.get (j))] += weight;
+            	}else
+            	{
+            		accumulatedProbabilities.get (j)[0] += utilities.get(variablesOfInterest.get(j)) * weight; 
+            	}
             }
-            
+            accumulatedWeight += weight;
         }
         try
         {
 	        // Normalize
 	        for (int i=0; i < variablesOfInterest.size (); ++i){
-	            TablePotential jointProbability = new TablePotential (PotentialRole.JOINT_PROBABILITY,
-	                                                                  variablesOfInterest.get (i));
-	            jointProbability.values = accumulatedProbabilities.get (i);
-	            individualProbabilities.put (variablesOfInterest.get (i),
-	                                         DiscretePotentialOperations.normalize (jointProbability));
+	        	if(accumulatedProbabilities.get(i).length > 1)
+	        	{
+		            TablePotential jointProbability = new TablePotential (PotentialRole.JOINT_PROBABILITY,
+		                                                                  variablesOfInterest.get (i));
+		            jointProbability.values = accumulatedProbabilities.get (i);
+		            probsAndUtilities.put (variablesOfInterest.get (i),
+		                                         DiscretePotentialOperations.normalize (jointProbability));
+	        	}else
+	        	{
+	        		TablePotential utility = new TablePotential(new ArrayList<Variable>(),
+							PotentialRole.UTILITY, variablesOfInterest.get (i));
+	        		utility.values[0]= accumulatedProbabilities.get(i)[0] / accumulatedWeight;
+	        		probsAndUtilities.put (variablesOfInterest.get (i), utility);
+	        	}
 	        }
         }catch(NormalizeNullVectorException e)
         {
         	throw new IncompatibleEvidenceException();
-        }
-    	ArrayList<Variable> utilityVariables = probNet.getVariables(NodeType.UTILITY);
-    	for(Variable utilityVariable: utilityVariables)
-    	{
-    		Potential utilityPotential = probNet.getPotentials(utilityVariable).get(0);
-    		ArrayList<Potential> potentials = new ArrayList<Potential>();
-    		potentials.add(utilityPotential);
-    		for(Variable variable: utilityPotential.getVariables())
-    		{
-    			potentials.add(individualProbabilities.get(variable));
-    		}
-    		ArrayList<Variable> variablesToEliminate = new ArrayList<Variable>(utilityPotential.getVariables());
-    		variablesToEliminate.add(utilityVariable);
-    		TablePotential potential = DiscretePotentialOperations.multiplyAndMarginalize(potentials, new ArrayList<Variable>(), variablesToEliminate);
-    		individualProbabilities.put(utilityVariable, potential);
-    	}        
-        return individualProbabilities;
+        }      
+        return probsAndUtilities;
     }
 
     @Override
@@ -192,7 +198,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         NormalizeNullVectorException,
         IncompatibleEvidenceException
     {
-        ArrayList<Variable> variablesOfInterest = probNet.getChanceAndDecisionVariables ();
+        ArrayList<Variable> variablesOfInterest = probNet.getVariables ();
         return getProbsAndUtilities(variablesOfInterest);
     }  
 

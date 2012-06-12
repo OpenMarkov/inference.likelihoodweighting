@@ -1,11 +1,10 @@
-
-package org.openmarkov.inference.likelihoodWeighting;
-
 /*
  * Copyright 2011 CISIAD, UNED, Spain Licensed under the European Union Public
  * Licence, version 1.1 (EUPL) Unless required by applicable law, this code is
  * distributed on an "AS IS" basis, WITHOUT WARRANTIES OF ANY KIND.
  */
+package org.openmarkov.inference.likelihoodWeighting;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Random;
@@ -19,13 +18,13 @@ import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.model.graph.Graph;
 import org.openmarkov.core.model.graph.Node;
+import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
-import org.openmarkov.core.model.network.potential.SumPotential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 
@@ -58,6 +57,8 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         NormalizeNullVectorException,
         IncompatibleEvidenceException
     {
+    	EvidenceCase evidence = new EvidenceCase(getPostResolutionEvidence());
+    	
         HashMap<Variable, TablePotential> probsAndUtilities;
         probsAndUtilities = new HashMap<Variable, TablePotential> ();
         // List of variables to sample

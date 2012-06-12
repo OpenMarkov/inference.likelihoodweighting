@@ -65,13 +65,13 @@ public class LikelihoodWeightingTest
         throws Exception
     {
         lwAlgorithm = new LikelihoodWeighting (net);
-        HashMap<Variable, Finding> findings = new HashMap<Variable, Finding> ();
+        ArrayList<Finding> findings = new ArrayList<Finding>();
         // Evidence: B = B1
-        findings.put (variables.get (1), new Finding (variables.get (1), 1));
-        lwAlgorithm.setEvidence (new EvidenceCase (findings));
+        findings.add (new Finding (variables.get (1), 1));
+        lwAlgorithm.setPostResolutionEvidence (findings);
         HashMap<Variable, TablePotential> lwInferenceResult = lwAlgorithm.getProbsAndUtilities ();
         VarEliminationBN varEliminationAlgorithm = new VarEliminationBN (net);
-        varEliminationAlgorithm.setEvidence (new EvidenceCase (findings));
+        varEliminationAlgorithm.setPostResolutionEvidence (findings);
         HashMap<Variable, TablePotential> veInferenceResult = varEliminationAlgorithm.getProbsAndUtilities ();
         for (Variable variable : variables)
         {
@@ -86,14 +86,14 @@ public class LikelihoodWeightingTest
         throws Exception
     {
         ProbNet testNet = buildTuningTestNet ();
-        HashMap<Variable, Finding> findings = new HashMap<Variable, Finding> ();
+        ArrayList<Finding> findings = new ArrayList<Finding> ();
         // Evidence: X2 = decreased
-        findings.put (variables.get (1), new Finding (variables.get (1), 2));
+        findings.add ( new Finding (variables.get (1), 2));
         lwAlgorithm = new LikelihoodWeighting (testNet);
-        lwAlgorithm.setEvidence (new EvidenceCase (findings));
+        lwAlgorithm.setPostResolutionEvidence (findings);
         HashMap<Variable, TablePotential> lwInferenceResult = lwAlgorithm.getProbsAndUtilities ();
         VarEliminationBN varEliminationAlgorithm = new VarEliminationBN (testNet);
-        varEliminationAlgorithm.setEvidence (new EvidenceCase (findings));
+        varEliminationAlgorithm.setPostResolutionEvidence (findings);
         HashMap<Variable, TablePotential> veInferenceResult = varEliminationAlgorithm.getProbsAndUtilities ();
         for (Variable variable : variables)
         {

@@ -12,17 +12,15 @@ import java.util.HashMap;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
-import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.Finding;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.UniformPotential;
 import org.openmarkov.core.model.network.potential.canonical.TuningModelPotential;
-import org.openmarkov.inference.variableElimination.VarEliminationBN;
+import org.openmarkov.inference.variableElimination.VariableElimination;
 
 /**
  * @author ibermejo
@@ -70,7 +68,7 @@ public class LikelihoodWeightingTest
         findings.add (new Finding (variables.get (1), 1));
         lwAlgorithm.setPostResolutionEvidence (findings);
         HashMap<Variable, TablePotential> lwInferenceResult = lwAlgorithm.getProbsAndUtilities ();
-        VarEliminationBN varEliminationAlgorithm = new VarEliminationBN (net);
+        VariableElimination varEliminationAlgorithm = new VariableElimination (net);
         varEliminationAlgorithm.setPostResolutionEvidence (findings);
         HashMap<Variable, TablePotential> veInferenceResult = varEliminationAlgorithm.getProbsAndUtilities ();
         for (Variable variable : variables)
@@ -92,7 +90,7 @@ public class LikelihoodWeightingTest
         lwAlgorithm = new LikelihoodWeighting (testNet);
         lwAlgorithm.setPostResolutionEvidence (findings);
         HashMap<Variable, TablePotential> lwInferenceResult = lwAlgorithm.getProbsAndUtilities ();
-        VarEliminationBN varEliminationAlgorithm = new VarEliminationBN (testNet);
+        VariableElimination varEliminationAlgorithm = new VariableElimination (testNet);
         varEliminationAlgorithm.setPostResolutionEvidence (findings);
         HashMap<Variable, TablePotential> veInferenceResult = varEliminationAlgorithm.getProbsAndUtilities ();
         for (Variable variable : variables)

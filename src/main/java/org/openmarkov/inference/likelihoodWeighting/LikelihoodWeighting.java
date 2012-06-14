@@ -10,10 +10,10 @@ import java.util.HashMap;
 import java.util.Random;
 import java.util.Stack;
 
+import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NormalizeNullVectorException;
 import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
-import org.openmarkov.core.inference.IncompatibleEvidenceException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.model.graph.Graph;
@@ -188,7 +188,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 	        }
         }catch(NormalizeNullVectorException e)
         {
-        	throw new IncompatibleEvidenceException();
+        	throw new IncompatibleEvidenceException(e.getMessage());
         }      
         return probsAndUtilities;
     }

@@ -37,8 +37,10 @@ import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOp
 @InferenceAnnotation(name = "LikelihoodWeighting")
 public class LikelihoodWeighting extends InferenceAlgorithm
 {
-    private static final int SAMPLE_SIZE = 10000;
+    private static final int DEFAULT_SAMPLE_SIZE = 10000;
     
+    private int sampleSize = DEFAULT_SAMPLE_SIZE;
+    		
     public LikelihoodWeighting (ProbNet probNet)
         throws NotEvaluableNetworkException
     {
@@ -135,7 +137,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         Random randomGenerator = new Random ();
         double accumulatedWeight = 0.0;
         HashMap<Variable, Double> utilities = new HashMap<Variable, Double> ();
-        for (int i = 0; i < SAMPLE_SIZE; ++i)
+        for (int i = 0; i < sampleSize; ++i)
         {
             // Sample
             for(Potential potential: potentialsToSample)
@@ -278,5 +280,19 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 			NormalizeNullVectorException {
 		// TODO Auto-generated method stub
 		return null;
+	}
+
+	/**
+	 * @return the sampleSize
+	 */
+	public int getSampleSize() {
+		return sampleSize;
+	}
+
+	/**
+	 * @param sampleSize the sampleSize to set
+	 */
+	public void setSampleSize(int sampleSize) {
+		this.sampleSize = sampleSize;
 	}    
 }

@@ -59,7 +59,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         NormalizeNullVectorException,
         IncompatibleEvidenceException
     {
-    	EvidenceCase evidence = new EvidenceCase(getPostResolutionEvidence());
+    	EvidenceCase evidence = getPostResolutionEvidence();
     	
         HashMap<Variable, TablePotential> probsAndUtilities;
         probsAndUtilities = new HashMap<Variable, TablePotential> ();

@@ -87,7 +87,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         {
         	try
         	{
-        		potentialsOfEvidence.add (probNet.getProbNode (variable).getPotentials ().get (0));
+        		potentialsOfEvidence.addAll (probNet.getProbNode (variable).getPotentials ());
         	}catch(NullPointerException e)
         	{
         		throw new NullPointerException("Variable " + variable.getName() + "has no Potential");
@@ -210,7 +210,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
      * @param probNet
      * @param variablesToSort
      */
-    public ArrayList<Variable> sortTopologically (ProbNet probNet, ArrayList<Variable> variablesToSort)
+    public static ArrayList<Variable> sortTopologically (ProbNet probNet, ArrayList<Variable> variablesToSort)
     {
         Graph graph = probNet.getGraph().copy ();
         ArrayList<Variable> sortedVariables = new ArrayList<Variable> (variablesToSort.size ());

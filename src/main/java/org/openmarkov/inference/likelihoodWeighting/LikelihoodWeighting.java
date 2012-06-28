@@ -60,6 +60,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         IncompatibleEvidenceException
     {
     	EvidenceCase evidence = getPostResolutionEvidence();
+    	evidence.fuse(getPreResolutionEvidence(), true);
     	
         HashMap<Variable, TablePotential> probsAndUtilities;
         probsAndUtilities = new HashMap<Variable, TablePotential> ();

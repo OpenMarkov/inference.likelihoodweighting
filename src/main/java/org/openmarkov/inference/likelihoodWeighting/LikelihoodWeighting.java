@@ -27,6 +27,8 @@ import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+import org.openmarkov.core.model.network.type.BayesianNetworkType;
+import org.openmarkov.core.model.network.type.TuningNetworkType;
 
 /**
  * Likelihood weighting algorithm for bayesian networks.
@@ -50,7 +52,8 @@ public class LikelihoodWeighting extends InferenceAlgorithm
     @Override
     public boolean isEvaluable (ProbNet probNet)
     {
-        return true;
+        return (probNet.getNetworkType ().equals (BayesianNetworkType.getUniqueInstance ()) || 
+                probNet.getNetworkType ().equals (TuningNetworkType.getUniqueInstance ()));
     }
 
     @Override

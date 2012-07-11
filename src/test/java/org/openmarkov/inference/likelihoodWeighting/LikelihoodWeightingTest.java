@@ -12,6 +12,9 @@ import java.util.HashMap;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
+import org.openmarkov.core.exception.NotEvaluableNetworkException;
+import org.openmarkov.core.inference.InferenceAlgorithm;
+import org.openmarkov.core.inference.InferenceAlgorithmTests;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.Finding;
 import org.openmarkov.core.model.network.NodeType;
@@ -26,7 +29,7 @@ import org.openmarkov.inference.variableElimination.VariableElimination;
 /**
  * @author ibermejo
  */
-public class LikelihoodWeightingTest
+public class LikelihoodWeightingTest extends InferenceAlgorithmTests
 {
     private ProbNet             net;
     private LikelihoodWeighting lwAlgorithm;
@@ -40,7 +43,9 @@ public class LikelihoodWeightingTest
     public void setUp ()
         throws Exception
     {
+        super.setUp ();
         net = buildTestNet ();
+        maxError = 2E-2;
     }
 
     @Test
@@ -215,5 +220,12 @@ public class LikelihoodWeightingTest
                 1.0, 0.0, 0.0, 0.08, 0.92});
         testNet.addPotential (tuningPotential);
         return testNet;
+    }
+
+    @Override
+    public InferenceAlgorithm buildInferenceAlgorithm (ProbNet probNet)
+        throws NotEvaluableNetworkException
+    {
+        return new LikelihoodWeighting (probNet);
     }
 }

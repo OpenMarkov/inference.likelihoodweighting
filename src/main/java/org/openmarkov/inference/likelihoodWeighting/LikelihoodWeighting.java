@@ -155,11 +155,15 @@ public class LikelihoodWeighting extends InferenceAlgorithm
             		utilities.put(potential.getUtilityVariable(), potential.getUtility(sampledStateIndexes, utilities));
             	}
             }
-            // Weight
+            // Weight sample according to likelihood
             double weight = 1.0;
             for(Potential potential: potentialsOfEvidence)
             {
-                weight*= potential.getProbability (sampledStateIndexes);
+                // Ignore potentials that belong to parentless nodes as they are constant across samples
+                if(potential.getVariables ().size () > 1)
+                {
+                    weight*= potential.getProbability (sampledStateIndexes);
+                }
             }
             for(int j = 0; j < variablesOfInterest.size (); j++)
             {

@@ -34,7 +34,6 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
     private ProbNet             net;
     private LikelihoodWeighting lwAlgorithm;
     private ArrayList<Variable> variables;
-    private double              delta = 0.01;
 
     /**
      * @throws java.lang.Exception
@@ -53,6 +52,7 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
         throws Exception
     {
         lwAlgorithm = new LikelihoodWeighting (net);
+        lwAlgorithm.setSampleSize (100000);
         net.addLink (net.getProbNode ("C"), net.getProbNode ("B"), true);
         ArrayList<Variable> variablesToSort = new ArrayList<Variable> ();
         variablesToSort.add (net.getVariable ("B"));
@@ -82,7 +82,7 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
         {
             Assert.assertArrayEquals (((TablePotential) veInferenceResult.get (variable)).values,
                                       ((TablePotential) lwInferenceResult.get (variable)).values,
-                                      delta);
+                                      maxError);
         }
     }
 
@@ -105,7 +105,7 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
         {
             Assert.assertArrayEquals (((TablePotential) veInferenceResult.get (variable)).values,
                                       ((TablePotential) lwInferenceResult.get (variable)).values,
-                                      delta);
+                                      maxError);
         }
     }
 
@@ -226,6 +226,8 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
     public InferenceAlgorithm buildInferenceAlgorithm (ProbNet probNet)
         throws NotEvaluableNetworkException
     {
-        return new LikelihoodWeighting (probNet);
+        LikelihoodWeighting algorithm = new LikelihoodWeighting (probNet);
+        algorithm.setSampleSize (100000);
+        return algorithm;
     }
 }

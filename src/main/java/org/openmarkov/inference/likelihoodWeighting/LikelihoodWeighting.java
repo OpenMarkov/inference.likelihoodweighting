@@ -59,7 +59,6 @@ public class LikelihoodWeighting extends InferenceAlgorithm
     @Override
     public HashMap<Variable, TablePotential> getProbsAndUtilities (ArrayList<Variable> variablesOfInterest)
         throws NotEnoughMemoryException,
-        NormalizeNullVectorException,
         IncompatibleEvidenceException
     {
     	EvidenceCase evidence = getPostResolutionEvidence();
@@ -206,11 +205,11 @@ public class LikelihoodWeighting extends InferenceAlgorithm
     @Override
     public HashMap<Variable, TablePotential> getProbsAndUtilities ()
         throws NotEnoughMemoryException,
-        NormalizeNullVectorException,
         IncompatibleEvidenceException
     {
         ArrayList<Variable> variablesOfInterest = probNet.getVariables ();
         return getProbsAndUtilities(variablesOfInterest);
+		
     }  
 
     /**
@@ -267,15 +266,14 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 
 	@Override
 	public HashMap<Variable, TablePotential> getOptimizedPolicies()
-			throws NotEnoughMemoryException, IncompatibleEvidenceException,
-			NormalizeNullVectorException {
+			throws NotEnoughMemoryException, IncompatibleEvidenceException {
 		// TODO Auto-generated method stub
 		return null;
 	}
 
 	@Override
 	public TablePotential getGlobalUtility() throws NotEnoughMemoryException,
-			IncompatibleEvidenceException, NormalizeNullVectorException {
+			IncompatibleEvidenceException {
 		// TODO Auto-generated method stub
 		return null;
 	}
@@ -284,8 +282,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 	
 	@Override
 	public TablePotential getJointProbability(ArrayList<Variable> variables)
-			throws NotEnoughMemoryException, IncompatibleEvidenceException,
-			NormalizeNullVectorException {
+			throws NotEnoughMemoryException, IncompatibleEvidenceException {
 		// TODO Auto-generated method stub
 		return null;
 	}

@@ -7,18 +7,22 @@ package org.openmarkov.inference.likelihoodWeighting;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Random;
 import java.util.Stack;
 
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
+import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NormalizeNullVectorException;
 import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.model.graph.Graph;
+import org.openmarkov.core.model.graph.Link;
 import org.openmarkov.core.model.graph.Node;
 import org.openmarkov.core.model.network.EvidenceCase;
+import org.openmarkov.core.model.network.Finding;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNode;
@@ -68,6 +72,35 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         probsAndUtilities = new HashMap<Variable, TablePotential> ();
         // List of variables to sample
         ArrayList<Variable> variablesToSample = new ArrayList<Variable>();
+
+        if(probNet.getNetworkType ().equals (TuningNetworkType.getUniqueInstance ()))
+        {
+            for(Variable variable:  variablesOfInterest)
+            {
+                if(probNet.getProbNode (variable).getNodeType () == NodeType.DECISION && !evidence.contains (variable))
+                {
+                    try
+                    {
+                        evidence.addFinding (new Finding (variable, 1));
+                    }
+                    catch (InvalidStateException e)
+                    {
+                        e.printStackTrace();
+                    }
+                }
+            }
+        }
+        
+        // Build link restrictions list
+        List<Potential> linkRestrictions = new ArrayList<> ();
+        for(Link link:  probNet.getGraph ().getLinks ())
+        {
+            if(link.hasRestrictions ())
+            {
+                linkRestrictions.add (link.getRestrictionsPotential ());
+            }
+        }
+        
         for(Variable variable:  variablesOfInterest)
         {
             if(!evidence.contains (variable))
@@ -93,7 +126,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         		potentialsOfEvidence.addAll (probNet.getProbNode (variable).getPotentials ());
         	}catch(NullPointerException e)
         	{
-        		throw new NullPointerException("Variable " + variable.getName() + "has no Potential");
+        		throw new NullPointerException("Variable " + variable.getName() + " has no Potential");
         	}
         }
 
@@ -160,6 +193,10 @@ public class LikelihoodWeighting extends InferenceAlgorithm
                     weight*= potential.getProbability (sampledStateIndexes);
                 }
             }
+            for(Potential potential: linkRestrictions)
+            {
+                weight*= potential.getProbability (sampledStateIndexes);
+            }            
             for(int j = 0; j < variablesOfInterest.size (); j++)
             {
             	if(accumulatedProbabilities.get(j).length > 1)

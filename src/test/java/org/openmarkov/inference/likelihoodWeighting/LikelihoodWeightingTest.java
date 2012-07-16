@@ -58,7 +58,7 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
         variablesToSort.add (net.getVariable ("B"));
         variablesToSort.add (net.getVariable ("C"));
         variablesToSort.add (net.getVariable ("D"));
-        ArrayList<Variable> sortedVariables = lwAlgorithm.sortTopologically (net, variablesToSort);
+        ArrayList<Variable> sortedVariables = LikelihoodWeighting.sortTopologically (net, variablesToSort);
         Assert.assertEquals (sortedVariables.get (0), net.getVariable ("C"));
         Assert.assertEquals (sortedVariables.get (1), net.getVariable ("B"));
         Assert.assertEquals (sortedVariables.get (2), net.getVariable ("D"));

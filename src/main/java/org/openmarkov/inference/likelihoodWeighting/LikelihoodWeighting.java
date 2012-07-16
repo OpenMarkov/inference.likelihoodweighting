@@ -129,10 +129,6 @@ public class LikelihoodWeighting extends InferenceAlgorithm
             {
                 accumulatedProbability[i]=0.0;
             }
-            if(evidence.contains (variable))
-            {
-                accumulatedProbability[evidence.getState (variable)] = 1.0;
-            }
             accumulatedProbabilities.add (accumulatedProbability);
         }        
 
@@ -159,7 +155,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
             for(Potential potential: potentialsOfEvidence)
             {
                 // Ignore potentials that belong to parentless nodes as they are constant across samples
-                if(potential.getVariables ().size () > 1)
+                if(potential.getVariables ().size () > 1 || potential.getProbability (sampledStateIndexes) == 0)
                 {
                     weight*= potential.getProbability (sampledStateIndexes);
                 }

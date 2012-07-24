@@ -46,7 +46,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
     private static final int DEFAULT_SAMPLE_SIZE = 10000;
     
     private int sampleSize = DEFAULT_SAMPLE_SIZE;
-    		
+    
     public LikelihoodWeighting (ProbNet probNet)
         throws NotEvaluableNetworkException
     {
@@ -116,6 +116,31 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         {
             potentialsToSample.addAll (probNet.getProbNode (variable).getPotentials ());
         }
+        
+        // Apply penalty for utility nodes without observed parents
+        // TODO Remove this Hack ASAP
+        if(probNet.additionalProperties.containsKey ("unobservedUtilityPenalty"))
+        {
+            int utilityPenalty = Integer.parseInt (probNet.additionalProperties.get ("unobservedUtilityPenalty").toString ());
+            for(int i= 0; i < potentialsToSample.size (); ++i)
+            {
+                Potential potential = potentialsToSample.get (i);
+                if(potential.getPotentialRole() == PotentialRole.UTILITY && !evidence.existsEvidence(potential.getVariables ()))
+                {
+                    if(potential instanceof TablePotential)
+                    {
+                        TablePotential potentialCopy = (TablePotential)potential.copy ();
+                        double[] values = potentialCopy.values;
+                        for(int j = 0; j < values.length; ++j)
+                        {
+                            values[j] /= utilityPenalty;
+                        }
+                        potentialsToSample.set (i, potentialCopy);
+                    }
+                }
+            }       
+        }
+        
         // List of Variables of Evidence
         ArrayList<Variable> variablesOfEvidence = evidence.getVariables ();
         ArrayList<Potential> potentialsOfEvidence = new ArrayList<Potential> ();
@@ -300,24 +325,19 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 	@Override
 	public HashMap<Variable, TablePotential> getOptimizedPolicies()
 			throws NotEnoughMemoryException, IncompatibleEvidenceException {
-		// TODO Auto-generated method stub
-		return null;
+        throw new UnsupportedOperationException();
 	}
 
 	@Override
 	public TablePotential getGlobalUtility() throws NotEnoughMemoryException,
 			IncompatibleEvidenceException {
-		// TODO Auto-generated method stub
-		return null;
+	    throw new UnsupportedOperationException();
 	}
-
-
 	
 	@Override
 	public TablePotential getJointProbability(ArrayList<Variable> variables)
 			throws NotEnoughMemoryException, IncompatibleEvidenceException {
-		// TODO Auto-generated method stub
-		return null;
+	    throw new UnsupportedOperationException();
 	}
 
 	/**
@@ -332,5 +352,5 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 	 */
 	public void setSampleSize(int sampleSize) {
 		this.sampleSize = sampleSize;
-	}    
+	}
 }

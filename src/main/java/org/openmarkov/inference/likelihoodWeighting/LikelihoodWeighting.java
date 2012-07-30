@@ -322,22 +322,25 @@ public class LikelihoodWeighting extends InferenceAlgorithm
     }
 
 
-	@Override
-	public HashMap<Variable, TablePotential> getOptimizedPolicies()
+	@SuppressWarnings("restriction")
+    @Override
+	public HashMap<Variable, Potential> getOptimizedPolicies()
 			throws NotEnoughMemoryException, IncompatibleEvidenceException {
-        throw new UnsupportedOperationException();
+        throw new sun.reflect.generics.reflectiveObjects.NotImplementedException();
 	}
 
-	@Override
+	@SuppressWarnings("restriction")
+    @Override
 	public TablePotential getGlobalUtility() throws NotEnoughMemoryException,
 			IncompatibleEvidenceException {
-	    throw new UnsupportedOperationException();
+	    throw new sun.reflect.generics.reflectiveObjects.NotImplementedException();
 	}
 	
-	@Override
+	@SuppressWarnings("restriction")
+    @Override
 	public TablePotential getJointProbability(ArrayList<Variable> variables)
 			throws NotEnoughMemoryException, IncompatibleEvidenceException {
-	    throw new UnsupportedOperationException();
+	    throw new sun.reflect.generics.reflectiveObjects.NotImplementedException();
 	}
 
 	/**

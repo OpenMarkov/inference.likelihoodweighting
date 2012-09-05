@@ -23,7 +23,7 @@ import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.UniformPotential;
-import org.openmarkov.core.model.network.potential.canonical.TuningModelPotential;
+import org.openmarkov.core.model.network.potential.canonical.TuningPotential;
 import org.openmarkov.inference.variableElimination.VariableElimination;
 
 /**
@@ -205,7 +205,7 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
                 0.67, 0.26};
         testNet.addPotential (cX1A1Potential);
         // A1, X2, X3 -> Y
-        TuningModelPotential tuningPotential = new TuningModelPotential (variables.get (5),
+        TuningPotential tuningPotential = new TuningPotential (variables.get (5),
                                                                          variables.get (4),
                                                                          variables.get (1),
                                                                          variables.get (2));

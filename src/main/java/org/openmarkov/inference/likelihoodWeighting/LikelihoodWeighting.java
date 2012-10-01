@@ -340,10 +340,149 @@ public class LikelihoodWeighting extends InferenceAlgorithm
     @Override
 	public TablePotential getJointProbability(ArrayList<Variable> variables)
 			throws NotEnoughMemoryException, IncompatibleEvidenceException {
-	    throw new sun.reflect.generics.reflectiveObjects.NotImplementedException();
-	}
+        int[] dimensions = TablePotential.calculateDimensions (variables);
+        int[] offsets = TablePotential.calculateOffsets (dimensions);
+	    
+	    
+	    EvidenceCase evidence = getPostResolutionEvidence();
+        evidence.fuse(getPreResolutionEvidence(), true);
+        
+        // Tuning Networks: Set evidence in all decision nodes
+        if(probNet.getNetworkType ().equals (TuningNetworkType.getUniqueInstance ()))
+        {
+            for(Variable variable :  probNet.getVariables (NodeType.DECISION))
+            {
+                if(!evidence.contains (variable))
+                {
+                    try
+                    {
+                        evidence.addFinding (new Finding (variable, 1));
+                    }
+                    catch (InvalidStateException e)
+                    {
+                        e.printStackTrace();
+                    }
+                }
+            }
+        }
+        
+        // Build link restrictions list
+        List<Potential> linkRestrictions = new ArrayList<> ();
+        for(Link link:  probNet.getGraph ().getLinks ())
+        {
+            if(link.hasRestrictions ())
+            {
+                linkRestrictions.add (link.getRestrictionsPotential ());
+            }
+        }
+        
+        // List of variables to sample
+        ArrayList<Variable> variablesToSample = new ArrayList<Variable>();
 
-	/**
+        for(Variable variable :  probNet.getVariables (NodeType.CHANCE))
+        {
+            if(!evidence.contains (variable))
+            {
+                variablesToSample.add (variable);
+            }
+        }
+        // Order variables to sample ancestrally
+        variablesToSample = sortTopologically(probNet, variablesToSample);
+        
+        ArrayList<Potential> potentialsToSample = new ArrayList<Potential> ();
+        for(Variable variable: variablesToSample)
+        {
+            potentialsToSample.addAll (probNet.getProbNode (variable).getPotentials ());
+        }
+        
+        // List of Variables of Evidence
+        ArrayList<Variable> variablesOfEvidence = evidence.getVariables ();
+        ArrayList<Potential> potentialsOfEvidence = new ArrayList<Potential> ();
+        for(Variable variable: variablesOfEvidence)
+        {
+            try
+            {
+                potentialsOfEvidence.addAll (probNet.getProbNode (variable).getPotentials ());
+            }catch(NullPointerException e)
+            {
+                throw new NullPointerException("Variable " + variable.getName() + " has no Potential");
+            }
+        }
+
+        ArrayList<int[]> parentIndexes = new ArrayList<int[]> ();
+        for(Potential potential: potentialsOfEvidence)
+        {
+            int[] indexes = new int[potential.getVariables ().size ()-1];
+            for(int j=1; j< potential.getVariables ().size(); ++j)
+            {
+                indexes[j-1] = variablesToSample.indexOf (potential.getVariable (j));
+            }
+            parentIndexes.add (indexes);
+        }      
+        
+        HashMap<Variable, Integer> sampledStateIndexes = new HashMap<Variable, Integer> ();
+        for(Variable variable:  evidence.getVariables ())
+        {
+            sampledStateIndexes.put (variable, evidence.getFinding (variable).getStateIndex ());
+        }
+        
+        TablePotential jointProbability = new TablePotential (variables, PotentialRole.JOINT_PROBABILITY);
+        
+        // Loop through sampling until we reach sample limit
+        Random randomGenerator = new Random ();
+        for (int i = 0; i < sampleSize; ++i)
+        {
+            // Sample
+            for(Potential potential: potentialsToSample)
+            {
+                sampledStateIndexes.put (potential.getVariable (0),
+                                     potential.sample (randomGenerator, sampledStateIndexes));
+            }
+            // Weight sample according to likelihood
+            double weight = 1.0;
+            for(Potential potential: potentialsOfEvidence)
+            {
+                // Ignore potentials that belong to parentless nodes as they are constant across samples
+                if(potential.getVariables ().size () > 1 || potential.getProbability (sampledStateIndexes) == 0)
+                {
+                    weight*= potential.getProbability (sampledStateIndexes);
+                }
+            }
+            for(Potential potential: linkRestrictions)
+            {
+                weight*= potential.getProbability (sampledStateIndexes);
+            }
+            
+            jointProbability.values[getSampleIndex(variables, offsets, sampledStateIndexes)] += weight;
+        }
+        try
+        {
+            // Normalize
+            DiscretePotentialOperations.normalize (jointProbability);
+        }catch(NormalizeNullVectorException e)
+        {
+            throw new IncompatibleEvidenceException(e.getMessage());
+        }      
+        return jointProbability;
+   }
+
+	private int getSampleIndex (ArrayList<Variable> variables, int[] offsets,
+                                HashMap<Variable, Integer> sampledStateIndexes)
+    {
+        int position = 0;
+        for (int i = 0; i < variables.size (); i++)
+        {
+            Variable variable = variables.get (i);
+            int indexVariable = variables.indexOf (variable);
+            if (indexVariable != -1)
+            {
+                position += offsets[indexVariable] * sampledStateIndexes.get (variable);
+            }
+        }
+        return position;
+    }
+
+    /**
 	 * @return the sampleSize
 	 */
 	public int getSampleSize() {

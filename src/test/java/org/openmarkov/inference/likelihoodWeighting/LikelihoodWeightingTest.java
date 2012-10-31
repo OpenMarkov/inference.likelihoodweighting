@@ -8,11 +8,18 @@ package org.openmarkov.inference.likelihoodWeighting;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
+import org.openmarkov.core.exception.IncompatibleEvidenceException;
+import org.openmarkov.core.exception.InvalidStateException;
+import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
+import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.InferenceAlgorithmTests;
 import org.openmarkov.core.model.network.EvidenceCase;
@@ -54,11 +61,11 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
         lwAlgorithm = new LikelihoodWeighting (net);
         lwAlgorithm.setSampleSize (100000);
         net.addLink (net.getProbNode ("C"), net.getProbNode ("B"), true);
-        ArrayList<Variable> variablesToSort = new ArrayList<Variable> ();
+        List<Variable> variablesToSort = new ArrayList<Variable> ();
         variablesToSort.add (net.getVariable ("B"));
         variablesToSort.add (net.getVariable ("C"));
         variablesToSort.add (net.getVariable ("D"));
-        ArrayList<Variable> sortedVariables = LikelihoodWeighting.sortTopologically (net, variablesToSort);
+        List<Variable> sortedVariables = LikelihoodWeighting.sortTopologically (net, variablesToSort);
         Assert.assertEquals (sortedVariables.get (0), net.getVariable ("C"));
         Assert.assertEquals (sortedVariables.get (1), net.getVariable ("B"));
         Assert.assertEquals (sortedVariables.get (2), net.getVariable ("D"));
@@ -221,6 +228,45 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
         testNet.addPotential (tuningPotential);
         return testNet;
     }
+    
+    /**
+     * @throws ProbNodeNotFoundException
+     * Tests the a priori joint probabilities obtained in the network Asia
+     * @throws UnexpectedInferenceException 
+     * @throws IncompatibleEvidenceException 
+     * @throws NotEnoughMemoryException 
+     * @throws NotEvaluableNetworkException 
+     */
+    @Test
+    public void testAPosterioriFamilyJointProbabilitiesBN_Asia ()
+        throws ProbNodeNotFoundException,
+        NotEnoughMemoryException,
+        IncompatibleEvidenceException,
+        UnexpectedInferenceException, NotEvaluableNetworkException
+    {
+        ProbNet network = bN_Asia;
+        LikelihoodWeighting inferenceAlgorithm =  new LikelihoodWeighting (network);
+        inferenceAlgorithm.setSampleSize (100000);
+        EvidenceCase evidence = new EvidenceCase ();
+        try
+        {
+            // T=absent, TOrC=yes
+            evidence.addFinding (network, "T", "absent");
+            evidence.addFinding (network, "TOrC", "yes");
+        }
+        catch (InvalidStateException | IncompatibleEvidenceException e1)
+        {
+            e1.printStackTrace ();
+        }
+        
+        inferenceAlgorithm.setPreResolutionEvidence (evidence);
+        ArrayList<Variable> variables = new ArrayList<> ();
+        variables.add (network.getVariable ("T"));
+        variables.add (network.getVariable ("TOrC"));
+        variables.add (network.getVariable ("L"));
+        
+        Map<Variable, TablePotential> jointProbabilities = inferenceAlgorithm.getFamilyJointProbabilities ();
+    }    
 
     @Override
     public InferenceAlgorithm buildInferenceAlgorithm (ProbNet probNet)

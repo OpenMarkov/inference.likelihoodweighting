@@ -8,6 +8,7 @@ package org.openmarkov.inference.likelihoodWeighting;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Stack;
 
@@ -16,6 +17,7 @@ import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NormalizeNullVectorException;
 import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
+import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.model.graph.Graph;
@@ -70,44 +72,18 @@ public class LikelihoodWeighting extends InferenceAlgorithm
     	
         HashMap<Variable, TablePotential> probsAndUtilities;
         probsAndUtilities = new HashMap<Variable, TablePotential> ();
-        // List of variables to sample
-        ArrayList<Variable> variablesToSample = new ArrayList<Variable>();
 
         if(probNet.getNetworkType ().equals (TuningNetworkType.getUniqueInstance ()))
         {
-            for(Variable variable:  variablesOfInterest)
-            {
-                if(probNet.getProbNode (variable).getNodeType () == NodeType.DECISION && !evidence.contains (variable))
-                {
-                    try
-                    {
-                        evidence.addFinding (new Finding (variable, 1));
-                    }
-                    catch (InvalidStateException e)
-                    {
-                        e.printStackTrace();
-                    }
-                }
-            }
+            setEvidenceInDecisionNodes(probNet, evidence);
         }
         
         // Build link restrictions list
-        List<Potential> linkRestrictions = new ArrayList<> ();
-        for(Link link:  probNet.getGraph ().getLinks ())
-        {
-            if(link.hasRestrictions ())
-            {
-                linkRestrictions.add (link.getRestrictionsPotential ());
-            }
-        }
+        List<Potential> linkRestrictions = buildLinkRestrictionList(probNet);
         
-        for(Variable variable:  variablesOfInterest)
-        {
-            if(!evidence.contains (variable))
-            {
-                variablesToSample.add (variable);
-            }
-        }
+        // List of variables to sample
+        List<Variable> variablesToSample = getVariablesToSample (variablesOfInterest, evidence);
+
         // Order variables to sample ancestrally
         variablesToSample = sortTopologically(probNet, variablesToSample);
         
@@ -275,10 +251,10 @@ public class LikelihoodWeighting extends InferenceAlgorithm
      * @param probNet
      * @param variablesToSort
      */
-    public static ArrayList<Variable> sortTopologically (ProbNet probNet, ArrayList<Variable> variablesToSort)
+    public static List<Variable> sortTopologically (ProbNet probNet, List<Variable> variablesToSort)
     {
         Graph graph = probNet.getGraph().copy ();
-        ArrayList<Variable> sortedVariables = new ArrayList<Variable> (variablesToSort.size ());
+        List<Variable> sortedVariables = new ArrayList<Variable> (variablesToSort.size ());
         // Empty list that will contain the sorted elements
         Stack<Node> s = new Stack<Node> ();
         // Set of all nodes with no incoming edges
@@ -336,10 +312,10 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 	    throw new sun.reflect.generics.reflectiveObjects.NotImplementedException();
 	}
 	
-	@SuppressWarnings("restriction")
     @Override
 	public TablePotential getJointProbability(ArrayList<Variable> variables)
 			throws NotEnoughMemoryException, IncompatibleEvidenceException {
+        
         int[] dimensions = TablePotential.calculateDimensions (variables);
         int[] offsets = TablePotential.calculateOffsets (dimensions);
 	    
@@ -350,42 +326,15 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         // Tuning Networks: Set evidence in all decision nodes
         if(probNet.getNetworkType ().equals (TuningNetworkType.getUniqueInstance ()))
         {
-            for(Variable variable :  probNet.getVariables (NodeType.DECISION))
-            {
-                if(!evidence.contains (variable))
-                {
-                    try
-                    {
-                        evidence.addFinding (new Finding (variable, 1));
-                    }
-                    catch (InvalidStateException e)
-                    {
-                        e.printStackTrace();
-                    }
-                }
-            }
+            setEvidenceInDecisionNodes(probNet, evidence);
         }
         
         // Build link restrictions list
-        List<Potential> linkRestrictions = new ArrayList<> ();
-        for(Link link:  probNet.getGraph ().getLinks ())
-        {
-            if(link.hasRestrictions ())
-            {
-                linkRestrictions.add (link.getRestrictionsPotential ());
-            }
-        }
+        List<Potential> linkRestrictions = buildLinkRestrictionList(probNet);
         
         // List of variables to sample
-        ArrayList<Variable> variablesToSample = new ArrayList<Variable>();
+        List<Variable> variablesToSample = getVariablesToSample (probNet.getVariables (NodeType.CHANCE), evidence); 
 
-        for(Variable variable :  probNet.getVariables (NodeType.CHANCE))
-        {
-            if(!evidence.contains (variable))
-            {
-                variablesToSample.add (variable);
-            }
-        }
         // Order variables to sample ancestrally
         variablesToSample = sortTopologically(probNet, variablesToSample);
         
@@ -465,8 +414,183 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         }      
         return jointProbability;
    }
+    
+    public Map<Variable, TablePotential> getFamilyJointProbabilities()
+            throws NotEnoughMemoryException, IncompatibleEvidenceException {
+        
+        Map<Variable, TablePotential> jointProbabilities = new HashMap<> ();
+        
+        EvidenceCase evidence = getPostResolutionEvidence();
+        evidence.fuse(getPreResolutionEvidence(), true);
+        
+        // Tuning Networks: Set evidence in all decision nodes
+        if(probNet.getNetworkType ().equals (TuningNetworkType.getUniqueInstance ()))
+        {        
+            setEvidenceInDecisionNodes(probNet, evidence);
+        }
+        
+        // Build link restrictions list
+        List<Potential> linkRestrictions = buildLinkRestrictionList(probNet);
+        
+        // List of variables to sample
+        List<Variable> variablesToSample = getVariablesToSample (probNet.getVariables (NodeType.CHANCE), evidence);
+        
+        // Order variables to sample ancestrally
+        variablesToSample = sortTopologically(probNet, variablesToSample);
+        
+        List<Potential> potentialsToSample = new ArrayList<Potential> ();
+        for(Variable variable: variablesToSample)
+        {
+            potentialsToSample.addAll (probNet.getProbNode (variable).getPotentials ());
+        }
+        
+        // List of Variables of Evidence
+        List<Variable> variablesOfEvidence = evidence.getVariables ();
+        List<Potential> potentialsOfEvidence = new ArrayList<Potential> ();
+        for(Variable variable: variablesOfEvidence)
+        {
+            try
+            {
+                potentialsOfEvidence.addAll (probNet.getProbNode (variable).getPotentials ());
+            }catch(NullPointerException e)
+            {
+                throw new NullPointerException("Variable " + variable.getName() + " has no Potential");
+            }
+        }
 
-	private int getSampleIndex (ArrayList<Variable> variables, int[] offsets,
+        List<int[]> parentIndexes = new ArrayList<int[]> ();
+        for(Potential potential: potentialsOfEvidence)
+        {
+            int[] indexes = new int[potential.getVariables ().size ()-1];
+            for(int j=1; j< potential.getVariables ().size(); ++j)
+            {
+                indexes[j-1] = variablesToSample.indexOf (potential.getVariable (j));
+            }
+            parentIndexes.add (indexes);
+        }      
+        
+        HashMap<Variable, Integer> sampledStateIndexes = new HashMap<Variable, Integer> ();
+        for(Variable variable:  evidence.getVariables ())
+        {
+            sampledStateIndexes.put (variable, evidence.getFinding (variable).getStateIndex ());
+        }
+        
+        Map<Potential, int[]> potentialOffsets = new HashMap<>();
+        for(Potential potential: potentialsToSample)
+        {
+            TablePotential accruedProbability = new TablePotential (potential.getVariables (), PotentialRole.JOINT_PROBABILITY);
+            for(int i=0; i < accruedProbability.values.length; ++i)
+            {
+                accruedProbability.values[i] = 0.0;
+            }
+            jointProbabilities.put (potential.getVariable (0), accruedProbability);
+            int[] dimensions = TablePotential.calculateDimensions (potential.getVariables());
+            int[] offsets = TablePotential.calculateOffsets (dimensions);
+            
+            potentialOffsets.put (potential, offsets);
+        }        
+        
+        // Loop through sampling until we reach sample limit
+        Random randomGenerator = new Random ();
+        int positiveWeightCounter = 0;
+        double totalWeight = 0.0; 
+
+        for (int i = 0; i < sampleSize; ++i)
+        {
+            // Sample
+            for(Potential potential: potentialsToSample)
+            {
+                sampledStateIndexes.put (potential.getVariable (0),
+                                     potential.sample (randomGenerator, sampledStateIndexes));
+            }
+            // Weight sample according to likelihood
+            double weight = 1.0;
+            for(Potential potential: potentialsOfEvidence)
+            {
+                // Ignore potentials that belong to parentless nodes as they are constant across samples
+                if(potential.getVariables ().size () > 1 || potential.getProbability (sampledStateIndexes) == 0)
+                {
+                    weight*= potential.getProbability (sampledStateIndexes);
+                }
+            }
+            for(Potential potential: linkRestrictions)
+            {
+                weight*= potential.getProbability (sampledStateIndexes);
+            }
+            
+            for(Potential potential: potentialsToSample)
+            {
+                List<Variable> variables =  potential.getVariables();
+                int[] offsets = potentialOffsets.get (potential);
+                try
+                {
+                    if(potential.getVariable (0).equals (probNet.getVariable ("FB250.d_T_dependent_Internal_Noise")))
+                    {
+                        //System.out.println ("--");
+                    }
+                }
+                catch (ProbNodeNotFoundException e)
+                {
+                    // TODO Auto-generated catch block
+                    e.printStackTrace();
+                }
+                jointProbabilities.get (potential.getVariable (0)).values[getSampleIndex(variables, offsets, sampledStateIndexes)] += weight;
+            }
+            
+            if(weight > 0.0)
+                positiveWeightCounter++;
+            totalWeight+=weight;
+        }
+        if(positiveWeightCounter> 0)
+        {
+            System.out.println ("--");
+        }        
+        // Construct list of evidence potentials
+        Map<Variable, TablePotential> evidencePotentials = new HashMap<> ();
+        for(Finding finding : evidence.getFindings ())
+        {
+            Variable evidenceVariable = finding.getVariable ();
+            TablePotential evidencePotential = new TablePotential (PotentialRole.JOINT_PROBABILITY, evidenceVariable);
+            
+            for(int i=0; i < evidenceVariable.getNumStates (); ++i)
+            {
+                evidencePotential.values[i] = (finding.getStateIndex () == i)? 1.0 : 0.0;
+            }
+            evidencePotentials.put(evidenceVariable, evidencePotential);
+        }
+        
+        for(Potential potential: potentialsOfEvidence)
+        {
+            ArrayList<Potential> evidencePotentialList = new ArrayList<> ();
+            evidencePotentialList.add (potential);
+            for(Variable evidenceVariable : potential.getVariables ())
+            {
+                if(evidencePotentials.containsKey (evidenceVariable))
+                {
+                    evidencePotentialList.add (evidencePotentials.get (evidenceVariable));
+                }
+            }
+            TablePotential evidencePotential = DiscretePotentialOperations.multiply (evidencePotentialList);
+            jointProbabilities.put (potential.getVariable (0), evidencePotential);
+        }
+        
+        try
+        {
+            // Normalize
+            for(TablePotential jointProbability: jointProbabilities.values ())
+            {
+                jointProbability.setPotentialRole (PotentialRole.JOINT_PROBABILITY);
+                DiscretePotentialOperations.normalize (jointProbability);
+            }        
+        }catch(NormalizeNullVectorException e)
+        {
+            throw new IncompatibleEvidenceException(e.getMessage());
+        }
+        
+        return jointProbabilities;
+   }    
+
+	private int getSampleIndex (List<Variable> variables, int[] offsets,
                                 HashMap<Variable, Integer> sampledStateIndexes)
     {
         int position = 0;
@@ -494,5 +618,52 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 	 */
 	public void setSampleSize(int sampleSize) {
 		this.sampleSize = sampleSize;
+	}
+	
+	private void setEvidenceInDecisionNodes(ProbNet probNet, EvidenceCase evidence) throws IncompatibleEvidenceException
+	{
+
+        for (Variable variable : probNet.getVariables (NodeType.DECISION))
+        {
+            if (!evidence.contains (variable))
+            {
+                try
+                {
+                    evidence.addFinding (new Finding (variable, 1));
+                }
+                catch (InvalidStateException e)
+                {
+                    e.printStackTrace ();
+                }
+            }
+        }
+	}
+	
+	private List<Potential> buildLinkRestrictionList(ProbNet probNet)
+	{
+        List<Potential> linkRestrictions = new ArrayList<> ();
+        for(Link link:  probNet.getGraph ().getLinks ())
+        {
+            if(link.hasRestrictions ())
+            {
+                linkRestrictions.add (link.getRestrictionsPotential ());
+            }
+        }
+        return linkRestrictions;
+	}
+	
+	private List<Variable> getVariablesToSample(List<Variable> variablesOfInterest, EvidenceCase evidence)
+	{
+        List<Variable> variablesToSample = new ArrayList<Variable>();
+
+        for(Variable variable :  variablesOfInterest)
+        {
+            if(!evidence.contains (variable))
+            {
+                variablesToSample.add (variable);
+            }
+        }
+        
+        return variablesToSample;
 	}
 }

@@ -17,7 +17,6 @@ import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NormalizeNullVectorException;
 import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
-import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.model.graph.Graph;
@@ -48,6 +47,8 @@ public class LikelihoodWeighting extends InferenceAlgorithm
     private static final int DEFAULT_SAMPLE_SIZE = 10000;
     
     private int sampleSize = DEFAULT_SAMPLE_SIZE;
+    private double accumulatedWeight = 0.0;
+    private int positiveSampleCount = 0;
     
     public LikelihoodWeighting (ProbNet probNet)
         throws NotEvaluableNetworkException
@@ -168,7 +169,9 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 
         // Loop through sampling until we reach sample limit
         Random randomGenerator = new Random ();
-        double accumulatedWeight = 0.0;
+        accumulatedWeight = 0.0;
+        positiveSampleCount = 0;
+        
         HashMap<Variable, Double> utilities = new HashMap<Variable, Double> ();
         for (int i = 0; i < sampleSize; ++i)
         {
@@ -209,6 +212,8 @@ public class LikelihoodWeighting extends InferenceAlgorithm
             	}
             }
             accumulatedWeight += weight;
+            if(weight > 0)
+                positiveSampleCount++;
         }
         try
         {
@@ -376,6 +381,8 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         }
         
         TablePotential jointProbability = new TablePotential (variables, PotentialRole.JOINT_PROBABILITY);
+        accumulatedWeight = 0.0;
+        positiveSampleCount = 0;
         
         // Loop through sampling until we reach sample limit
         Random randomGenerator = new Random ();
@@ -403,6 +410,11 @@ public class LikelihoodWeighting extends InferenceAlgorithm
             }
             
             jointProbability.values[getSampleIndex(variables, offsets, sampledStateIndexes)] += weight;
+
+            accumulatedWeight += weight;
+            if(weight > 0)
+                positiveSampleCount++;
+            
         }
         try
         {
@@ -491,9 +503,9 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         }        
         
         // Loop through sampling until we reach sample limit
+        accumulatedWeight = 0.0;
+        positiveSampleCount = 0;
         Random randomGenerator = new Random ();
-        int positiveWeightCounter = 0;
-        double totalWeight = 0.0; 
 
         for (int i = 0; i < sampleSize; ++i)
         {
@@ -522,29 +534,12 @@ public class LikelihoodWeighting extends InferenceAlgorithm
             {
                 List<Variable> variables =  potential.getVariables();
                 int[] offsets = potentialOffsets.get (potential);
-                try
-                {
-                    if(potential.getVariable (0).equals (probNet.getVariable ("FB250.d_T_dependent_Internal_Noise")))
-                    {
-                        //System.out.println ("--");
-                    }
-                }
-                catch (ProbNodeNotFoundException e)
-                {
-                    // TODO Auto-generated catch block
-                    e.printStackTrace();
-                }
                 jointProbabilities.get (potential.getVariable (0)).values[getSampleIndex(variables, offsets, sampledStateIndexes)] += weight;
             }
-            
-            if(weight > 0.0)
-                positiveWeightCounter++;
-            totalWeight+=weight;
+            accumulatedWeight+=weight;
+            if(weight > 0)
+                positiveSampleCount++;
         }
-        if(positiveWeightCounter> 0)
-        {
-            System.out.println ("--");
-        }        
         // Construct list of evidence potentials
         Map<Variable, TablePotential> evidencePotentials = new HashMap<> ();
         for(Finding finding : evidence.getFindings ())
@@ -666,4 +661,22 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         
         return variablesToSample;
 	}
+	
+    /**
+     * Returns the accruedWeight.
+     * @return the accruedWeight.
+     */
+    public double getAccumulatedWeight ()
+    {
+        return accumulatedWeight;
+    }	
+    
+    /**
+     * Returns the accruedWeight.
+     * @return the accruedWeight.
+     */
+    public double getPositiveSampleRatio ()
+    {
+        return positiveSampleCount/(double)sampleSize;
+    }       
 }

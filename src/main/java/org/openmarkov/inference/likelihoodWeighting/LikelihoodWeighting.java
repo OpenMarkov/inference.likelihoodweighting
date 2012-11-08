@@ -556,8 +556,8 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         
         for(Potential potential: potentialsOfEvidence)
         {
-            ArrayList<Potential> evidencePotentialList = new ArrayList<> ();
-            evidencePotentialList.add (potential);
+            ArrayList<TablePotential> evidencePotentialList = new ArrayList<> ();
+            evidencePotentialList.add ((TablePotential) potential);
             for(Variable evidenceVariable : potential.getVariables ())
             {
                 if(evidencePotentials.containsKey (evidenceVariable))

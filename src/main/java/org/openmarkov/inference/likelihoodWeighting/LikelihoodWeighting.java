@@ -64,7 +64,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
     }
 
     @Override
-    public HashMap<Variable, TablePotential> getProbsAndUtilities (ArrayList<Variable> variablesOfInterest)
+    public HashMap<Variable, TablePotential> getProbsAndUtilities (List<Variable> variablesOfInterest)
         throws NotEnoughMemoryException,
         IncompatibleEvidenceException
     {
@@ -119,8 +119,8 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         }
         
         // List of Variables of Evidence
-        ArrayList<Variable> variablesOfEvidence = evidence.getVariables ();
-        ArrayList<Potential> potentialsOfEvidence = new ArrayList<Potential> ();
+        List<Variable> variablesOfEvidence = evidence.getVariables ();
+        List<Potential> potentialsOfEvidence = new ArrayList<Potential> ();
         for(Variable variable: variablesOfEvidence)
         {
         	try
@@ -132,7 +132,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         	}
         }
 
-        ArrayList<int[]> parentIndexes = new ArrayList<int[]> ();
+        List<int[]> parentIndexes = new ArrayList<int[]> ();
         for(Potential potential: potentialsOfEvidence)
         {
             int[] indexes = new int[potential.getVariables ().size ()-1];
@@ -246,7 +246,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         throws NotEnoughMemoryException,
         IncompatibleEvidenceException
     {
-        ArrayList<Variable> variablesOfInterest = probNet.getVariables ();
+        List<Variable> variablesOfInterest = probNet.getVariables ();
         return getProbsAndUtilities(variablesOfInterest);
 		
     }  
@@ -318,7 +318,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 	}
 	
     @Override
-	public TablePotential getJointProbability(ArrayList<Variable> variables)
+	public TablePotential getJointProbability(List<Variable> variables)
 			throws NotEnoughMemoryException, IncompatibleEvidenceException {
         
         int[] dimensions = TablePotential.calculateDimensions (variables);
@@ -343,15 +343,15 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         // Order variables to sample ancestrally
         variablesToSample = sortTopologically(probNet, variablesToSample);
         
-        ArrayList<Potential> potentialsToSample = new ArrayList<Potential> ();
+        List<Potential> potentialsToSample = new ArrayList<Potential> ();
         for(Variable variable: variablesToSample)
         {
             potentialsToSample.addAll (probNet.getProbNode (variable).getPotentials ());
         }
         
         // List of Variables of Evidence
-        ArrayList<Variable> variablesOfEvidence = evidence.getVariables ();
-        ArrayList<Potential> potentialsOfEvidence = new ArrayList<Potential> ();
+        List<Variable> variablesOfEvidence = evidence.getVariables ();
+        List<Potential> potentialsOfEvidence = new ArrayList<Potential> ();
         for(Variable variable: variablesOfEvidence)
         {
             try
@@ -363,7 +363,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
             }
         }
 
-        ArrayList<int[]> parentIndexes = new ArrayList<int[]> ();
+        List<int[]> parentIndexes = new ArrayList<int[]> ();
         for(Potential potential: potentialsOfEvidence)
         {
             int[] indexes = new int[potential.getVariables ().size ()-1];

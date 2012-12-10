@@ -15,7 +15,6 @@ import java.util.Stack;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NormalizeNullVectorException;
-import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
@@ -65,8 +64,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 
     @Override
     public HashMap<Variable, TablePotential> getProbsAndUtilities (List<Variable> variablesOfInterest)
-        throws NotEnoughMemoryException,
-        IncompatibleEvidenceException
+        throws IncompatibleEvidenceException
     {
     	EvidenceCase evidence = getPostResolutionEvidence();
     	evidence.fuse(getPreResolutionEvidence(), true);
@@ -243,8 +241,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 
     @Override
     public HashMap<Variable, TablePotential> getProbsAndUtilities ()
-        throws NotEnoughMemoryException,
-        IncompatibleEvidenceException
+        throws IncompatibleEvidenceException
     {
         List<Variable> variablesOfInterest = probNet.getVariables ();
         return getProbsAndUtilities(variablesOfInterest);
@@ -306,20 +303,19 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 	@SuppressWarnings("restriction")
     @Override
 	public HashMap<Variable, Potential> getOptimizedPolicies()
-			throws NotEnoughMemoryException, IncompatibleEvidenceException {
+			throws IncompatibleEvidenceException {
         throw new sun.reflect.generics.reflectiveObjects.NotImplementedException();
 	}
 
 	@SuppressWarnings("restriction")
     @Override
-	public TablePotential getGlobalUtility() throws NotEnoughMemoryException,
-			IncompatibleEvidenceException {
+	public TablePotential getGlobalUtility() throws IncompatibleEvidenceException {
 	    throw new sun.reflect.generics.reflectiveObjects.NotImplementedException();
 	}
 	
     @Override
 	public TablePotential getJointProbability(List<Variable> variables)
-			throws NotEnoughMemoryException, IncompatibleEvidenceException {
+			throws IncompatibleEvidenceException {
         
         int[] dimensions = TablePotential.calculateDimensions (variables);
         int[] offsets = TablePotential.calculateOffsets (dimensions);
@@ -428,7 +424,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
    }
     
     public Map<Variable, TablePotential> getFamilyJointProbabilities()
-            throws NotEnoughMemoryException, IncompatibleEvidenceException {
+            throws IncompatibleEvidenceException {
         
         Map<Variable, TablePotential> jointProbabilities = new HashMap<> ();
         

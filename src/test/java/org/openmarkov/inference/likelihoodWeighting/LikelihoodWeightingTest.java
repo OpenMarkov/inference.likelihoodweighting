@@ -16,7 +16,6 @@ import org.junit.Before;
 import org.junit.Test;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
-import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
@@ -240,7 +239,6 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
     @Test
     public void testAPosterioriFamilyJointProbabilitiesBN_Asia ()
         throws ProbNodeNotFoundException,
-        NotEnoughMemoryException,
         IncompatibleEvidenceException,
         UnexpectedInferenceException, NotEvaluableNetworkException
     {

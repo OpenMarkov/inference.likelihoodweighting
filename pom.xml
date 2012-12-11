@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>org.openmarkov</groupId>
   <artifactId>org.openmarkov.inference.likelihoodWeighting</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1-SNAPSHOT</version>
   <name>org.openmarkov.inference.likelihoodWeighting</name>
   
 
@@ -53,7 +53,7 @@
         <dependency>
             <groupId>org.openmarkov</groupId>
             <artifactId>org.openmarkov.core</artifactId>
-            <version>0.1.0</version>
+            <version>0.1.1-SNAPSHOT</version>
              <type>test-jar</type>
              <scope>test</scope>            
         </dependency>
@@ -61,7 +61,7 @@
         <dependency>
             <groupId>org.openmarkov</groupId>
             <artifactId>org.openmarkov.inference.variableElimination</artifactId>
-            <version>0.1.0</version>
+            <version>0.1.1-SNAPSHOT</version>
             <scope>test</scope>
         </dependency>        
 

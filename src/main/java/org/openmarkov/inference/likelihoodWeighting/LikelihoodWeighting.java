@@ -16,6 +16,7 @@ import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NormalizeNullVectorException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
+import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.model.graph.Graph;
@@ -306,15 +307,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         }        
         return sortedVariables;
     }
-
-
-	@SuppressWarnings("restriction")
-    @Override
-	public HashMap<Variable, Potential> getOptimizedPolicies()
-			throws IncompatibleEvidenceException {
-        throw new sun.reflect.generics.reflectiveObjects.NotImplementedException();
-	}
-
+    
 	@SuppressWarnings("restriction")
     @Override
 	public TablePotential getGlobalUtility() throws IncompatibleEvidenceException {
@@ -682,5 +675,19 @@ public class LikelihoodWeighting extends InferenceAlgorithm
     public double getPositiveSampleRatio ()
     {
         return positiveSampleCount/(double)sampleSize;
-    }       
+    }
+
+	@SuppressWarnings("restriction")
+	@Override
+	public Potential getOptimizedPolicy(Variable decisionVariable)
+			throws IncompatibleEvidenceException, UnexpectedInferenceException {
+		throw new sun.reflect.generics.reflectiveObjects.NotImplementedException();
+	}
+
+	@SuppressWarnings("restriction")
+	@Override
+	public Potential getExpectedUtilities(Variable decisionVariable)
+			throws IncompatibleEvidenceException, UnexpectedInferenceException {
+		throw new sun.reflect.generics.reflectiveObjects.NotImplementedException();
+	}       
 }

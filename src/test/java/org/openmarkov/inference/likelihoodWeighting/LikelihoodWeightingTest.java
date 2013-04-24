@@ -75,7 +75,7 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
         throws Exception
     {
         lwAlgorithm = new LikelihoodWeighting (net);
-        ArrayList<Finding> findings = new ArrayList<Finding>();
+        List<Finding> findings = new ArrayList<Finding>();
         // Evidence: B = B1
         findings.add (new Finding (variables.get (1), 1));
         EvidenceCase evidence = new EvidenceCase(findings);
@@ -97,16 +97,16 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
         throws Exception
     {
         ProbNet testNet = buildTuningTestNet ();
-        ArrayList<Finding> findings = new ArrayList<Finding> ();
+        List<Finding> findings = new ArrayList<Finding> ();
         // Evidence: X2 = decreased
         findings.add ( new Finding (variables.get (1), 2));
         EvidenceCase evidence = new EvidenceCase(findings);
         lwAlgorithm = new LikelihoodWeighting (testNet);
         lwAlgorithm.setPostResolutionEvidence (evidence);
-        HashMap<Variable, TablePotential> lwInferenceResult = lwAlgorithm.getProbsAndUtilities ();
+        Map<Variable, TablePotential> lwInferenceResult = lwAlgorithm.getProbsAndUtilities ();
         VariableElimination varEliminationAlgorithm = new VariableElimination (testNet);
         varEliminationAlgorithm.setPostResolutionEvidence (evidence);
-        HashMap<Variable, TablePotential> veInferenceResult = varEliminationAlgorithm.getProbsAndUtilities ();
+        Map<Variable, TablePotential> veInferenceResult = varEliminationAlgorithm.getProbsAndUtilities ();
         for (Variable variable : variables)
         {
             Assert.assertArrayEquals (((TablePotential) veInferenceResult.get (variable)).values,

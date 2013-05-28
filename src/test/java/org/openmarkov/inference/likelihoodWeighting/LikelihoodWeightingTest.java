@@ -233,8 +233,7 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
      * Tests the a priori joint probabilities obtained in the network Asia
      * @throws UnexpectedInferenceException 
      * @throws IncompatibleEvidenceException 
-     * @throws NotEnoughMemoryException 
-     * @throws NotEvaluableNetworkException 
+      * @throws NotEvaluableNetworkException 
      */
     @Test
     public void testAPosterioriFamilyJointProbabilitiesBN_Asia ()

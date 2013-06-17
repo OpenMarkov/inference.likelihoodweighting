@@ -10,7 +10,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.Stack;
 
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
@@ -19,14 +18,12 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
-import org.openmarkov.core.model.graph.Graph;
 import org.openmarkov.core.model.graph.Link;
-import org.openmarkov.core.model.graph.Node;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.Finding;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.core.model.network.ProbNode;
+import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.modelUncertainty.XORShiftRandom;
 import org.openmarkov.core.model.network.potential.Potential;
@@ -94,7 +91,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         List<Variable> variablesToSample = getVariablesToSample (variablesOfInterest, evidence);
 
         // Order variables to sample ancestrally
-        variablesToSample = sortTopologically(probNet, variablesToSample);
+        variablesToSample = ProbNetOperations.sortTopologically(probNet, variablesToSample);
         
         ArrayList<Potential> potentialsToSample = new ArrayList<Potential> ();
         for(Variable variable: variablesToSample)
@@ -258,57 +255,6 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 		
     }  
 
-    /**
-     * Uses the algorithm by Kahn (1962)
-     * @param probNet
-     * @param variablesToSort
-     */
-    public static List<Variable> sortTopologically (ProbNet probNet, List<Variable> variablesToSort)
-    {
-        Graph graph = probNet.getGraph().copy ();
-        List<Variable> sortedVariables = new ArrayList<Variable> (variablesToSort.size ());
-        // Empty list that will contain the sorted elements
-        Stack<Node> s = new Stack<Node> ();
-        // Set of all nodes with no incoming edges
-        ArrayList<Node> l = new ArrayList<Node> ();
-        // Look for variables/nodes with no parents
-        for(Node node: graph.getNodes ())
-        {
-            if(node.getParents ().size () == 0)
-            {
-                s.push (node);
-            }
-        }
-        // while S is non-empty do
-        while(!s.isEmpty ())
-        {
-            // remove a node n from S
-            Node n = s.pop ();
-            // insert n into L
-            l.add (n);
-            // for each node m with an edge e from n to m do
-            for(Node m: n.getChildren ())
-            {
-                //remove edge e from the graph
-                graph.removeLink (n, m, true);
-                //if m has no other incoming edges then insert m into S
-                if(m.getParents ().isEmpty ())
-                {
-                    s.push (m);
-                }
-            }
-        }
-        // fill sortedVariables list with filtering the l list with the list of variables to sort
-        for(Node node: l)
-        {
-            if(variablesToSort.contains (((ProbNode)node.getObject ()).getVariable ()))
-            {
-                sortedVariables.add (((ProbNode)node.getObject ()).getVariable ());
-            }
-        }        
-        return sortedVariables;
-    }
-    
 	@SuppressWarnings("restriction")
     @Override
 	public TablePotential getGlobalUtility() throws IncompatibleEvidenceException {
@@ -339,7 +285,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         List<Variable> variablesToSample = getVariablesToSample (probNet.getVariables (NodeType.CHANCE), evidence); 
 
         // Order variables to sample ancestrally
-        variablesToSample = sortTopologically(probNet, variablesToSample);
+        variablesToSample = ProbNetOperations.sortTopologically(probNet, variablesToSample);
         
         List<Potential> potentialsToSample = new ArrayList<Potential> ();
         for(Variable variable: variablesToSample)
@@ -446,7 +392,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         List<Variable> variablesToSample = getVariablesToSample (probNet.getVariables (NodeType.CHANCE), evidence);
         
         // Order variables to sample ancestrally
-        variablesToSample = sortTopologically(probNet, variablesToSample);
+        variablesToSample = ProbNetOperations.sortTopologically(probNet, variablesToSample);
         
         List<Potential> potentialsToSample = new ArrayList<Potential> ();
         for(Variable variable: variablesToSample)

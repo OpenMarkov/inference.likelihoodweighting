@@ -25,6 +25,7 @@ import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.Finding;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
+import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
@@ -64,7 +65,7 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
         variablesToSort.add (net.getVariable ("B"));
         variablesToSort.add (net.getVariable ("C"));
         variablesToSort.add (net.getVariable ("D"));
-        List<Variable> sortedVariables = LikelihoodWeighting.sortTopologically (net, variablesToSort);
+        List<Variable> sortedVariables = ProbNetOperations.sortTopologically (net, variablesToSort);
         Assert.assertEquals (sortedVariables.get (0), net.getVariable ("C"));
         Assert.assertEquals (sortedVariables.get (1), net.getVariable ("B"));
         Assert.assertEquals (sortedVariables.get (2), net.getVariable ("D"));

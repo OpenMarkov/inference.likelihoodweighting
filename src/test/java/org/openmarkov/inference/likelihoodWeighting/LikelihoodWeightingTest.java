@@ -128,7 +128,7 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
         variables.add (new Variable ("E", 2));
         for (Variable variable : variables)
         {
-            testNet.addVariable (variable, NodeType.CHANCE);
+            testNet.addProbNode (variable, NodeType.CHANCE);
         }
         testNet.addLink (testNet.getProbNode ("A"), testNet.getProbNode ("B"), true);
         testNet.addLink (testNet.getProbNode ("A"), testNet.getProbNode ("C"), true);
@@ -176,7 +176,7 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
         variables.add (new Variable ("Y", 3));// 5
         for (Variable variable : variables)
         {
-            testNet.addVariable (variable, NodeType.CHANCE);
+            testNet.addProbNode (variable, NodeType.CHANCE);
         }
         testNet.addLink (testNet.getProbNode ("C"), testNet.getProbNode ("A1"), true);
         testNet.addLink (testNet.getProbNode ("X1"), testNet.getProbNode ("A1"), true);

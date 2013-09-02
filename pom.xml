@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>org.openmarkov</groupId>
   <artifactId>org.openmarkov.inference.likelihoodWeighting</artifactId>
-  <version>0.1.3-SNAPSHOT</version>
+  <version>0.1.3</version>
   <name>org.openmarkov.inference.likelihoodWeighting</name>
   
 
@@ -53,13 +53,13 @@
         <dependency>
             <groupId>org.openmarkov</groupId>
             <artifactId>org.openmarkov.core</artifactId>
-            <version>0.1.3-SNAPSHOT</version>
+            <version>0.1.3</version>
         </dependency>
 
         <dependency>
             <groupId>org.openmarkov</groupId>
             <artifactId>org.openmarkov.core</artifactId>
-            <version>0.1.3-SNAPSHOT</version>
+            <version>0.1.3</version>
              <type>test-jar</type>
              <scope>test</scope>            
         </dependency>

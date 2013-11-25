@@ -49,7 +49,6 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
     public void setUp ()
         throws Exception
     {
-        super.setUp ();
         net = buildTestNet ();
         maxError = 2E-2;
     }

@@ -233,8 +233,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 		                                         DiscretePotentialOperations.normalize (jointProbability));
 	        	}else
 	        	{
-	        		TablePotential utility = new TablePotential(new ArrayList<Variable>(),
-							PotentialRole.UTILITY, variablesOfInterest.get (i));
+	        		TablePotential utility = new TablePotential(variablesOfInterest.get (i), new ArrayList<Variable>());
 	        		utility.values[0]= accumulatedProbabilities.get(i)[0] / accumulatedWeight;
 	        		probsAndUtilities.put (variablesOfInterest.get (i), utility);
 	        	}

@@ -59,7 +59,7 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
     {
         lwAlgorithm = new LikelihoodWeighting (net);
         lwAlgorithm.setSampleSize (100000);
-        net.addLink (net.getProbNode ("C"), net.getProbNode ("B"), true);
+        net.addLink (net.getNode ("C"), net.getNode ("B"), true);
         List<Variable> variablesToSort = new ArrayList<Variable> ();
         variablesToSort.add (net.getVariable ("B"));
         variablesToSort.add (net.getVariable ("C"));
@@ -127,13 +127,13 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
         variables.add (new Variable ("E", 2));
         for (Variable variable : variables)
         {
-            testNet.addProbNode (variable, NodeType.CHANCE);
+            testNet.addNode (variable, NodeType.CHANCE);
         }
-        testNet.addLink (testNet.getProbNode ("A"), testNet.getProbNode ("B"), true);
-        testNet.addLink (testNet.getProbNode ("A"), testNet.getProbNode ("C"), true);
-        testNet.addLink (testNet.getProbNode ("B"), testNet.getProbNode ("D"), true);
-        testNet.addLink (testNet.getProbNode ("B"), testNet.getProbNode ("E"), true);
-        testNet.addLink (testNet.getProbNode ("C"), testNet.getProbNode ("D"), true);
+        testNet.addLink (testNet.getNode ("A"), testNet.getNode ("B"), true);
+        testNet.addLink (testNet.getNode ("A"), testNet.getNode ("C"), true);
+        testNet.addLink (testNet.getNode ("B"), testNet.getNode ("D"), true);
+        testNet.addLink (testNet.getNode ("B"), testNet.getNode ("E"), true);
+        testNet.addLink (testNet.getNode ("C"), testNet.getNode ("D"), true);
         // A
         UniformPotential aPotential = new UniformPotential (PotentialRole.JOINT_PROBABILITY,
                                                             variables.get (0));
@@ -175,13 +175,13 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
         variables.add (new Variable ("Y", 3));// 5
         for (Variable variable : variables)
         {
-            testNet.addProbNode (variable, NodeType.CHANCE);
+            testNet.addNode (variable, NodeType.CHANCE);
         }
-        testNet.addLink (testNet.getProbNode ("C"), testNet.getProbNode ("A1"), true);
-        testNet.addLink (testNet.getProbNode ("X1"), testNet.getProbNode ("A1"), true);
-        testNet.addLink (testNet.getProbNode ("A1"), testNet.getProbNode ("Y"), true);
-        testNet.addLink (testNet.getProbNode ("X2"), testNet.getProbNode ("Y"), true);
-        testNet.addLink (testNet.getProbNode ("X3"), testNet.getProbNode ("Y"), true);
+        testNet.addLink (testNet.getNode ("C"), testNet.getNode ("A1"), true);
+        testNet.addLink (testNet.getNode ("X1"), testNet.getNode ("A1"), true);
+        testNet.addLink (testNet.getNode ("A1"), testNet.getNode ("Y"), true);
+        testNet.addLink (testNet.getNode ("X2"), testNet.getNode ("Y"), true);
+        testNet.addLink (testNet.getNode ("X3"), testNet.getNode ("Y"), true);
         // X1
         TablePotential x1Potential = new TablePotential (PotentialRole.CONDITIONAL_PROBABILITY,
                                                          variables.get (0));

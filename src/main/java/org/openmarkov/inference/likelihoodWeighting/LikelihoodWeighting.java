@@ -21,6 +21,7 @@ import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.model.graph.Link;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.Finding;
+import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
@@ -96,7 +97,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         ArrayList<Potential> potentialsToSample = new ArrayList<Potential> ();
         for(Variable variable: variablesToSample)
         {
-            potentialsToSample.addAll (probNet.getProbNode (variable).getPotentials ());
+            potentialsToSample.addAll (probNet.getNode (variable).getPotentials ());
         }
         
         // Apply penalty for utility nodes without observed parents
@@ -130,7 +131,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         {
         	try
         	{
-        		potentialsOfEvidence.addAll (probNet.getProbNode (variable).getPotentials ());
+        		potentialsOfEvidence.addAll (probNet.getNode (variable).getPotentials ());
         	}catch(NullPointerException e)
         	{
         		throw new NullPointerException("Variable " + variable.getName() + " has no Potential");
@@ -158,7 +159,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         for(Variable variable:  variablesOfInterest)
         {
             double[] accumulatedProbability = null;
-            if(NodeType.UTILITY != probNet.getProbNode(variable).getNodeType())
+            if(NodeType.UTILITY != probNet.getNode(variable).getNodeType())
             {
             	accumulatedProbability = new double[variable.getNumStates ()];
             }else
@@ -289,7 +290,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         List<Potential> potentialsToSample = new ArrayList<Potential> ();
         for(Variable variable: variablesToSample)
         {
-            potentialsToSample.addAll (probNet.getProbNode (variable).getPotentials ());
+            potentialsToSample.addAll (probNet.getNode (variable).getPotentials ());
         }
         
         // List of Variables of Evidence
@@ -299,7 +300,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         {
             try
             {
-                potentialsOfEvidence.addAll (probNet.getProbNode (variable).getPotentials ());
+                potentialsOfEvidence.addAll (probNet.getNode (variable).getPotentials ());
             }catch(NullPointerException e)
             {
                 throw new NullPointerException("Variable " + variable.getName() + " has no Potential");
@@ -396,7 +397,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         List<Potential> potentialsToSample = new ArrayList<Potential> ();
         for(Variable variable: variablesToSample)
         {
-            potentialsToSample.addAll (probNet.getProbNode (variable).getPotentials ());
+            potentialsToSample.addAll (probNet.getNode (variable).getPotentials ());
         }
         
         // List of Variables of Evidence
@@ -406,7 +407,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         {
             try
             {
-                potentialsOfEvidence.addAll (probNet.getProbNode (variable).getPotentials ());
+                potentialsOfEvidence.addAll (probNet.getNode (variable).getPotentials ());
             }catch(NullPointerException e)
             {
                 throw new NullPointerException("Variable " + variable.getName() + " has no Potential");
@@ -580,7 +581,7 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 	private List<Potential> buildLinkRestrictionList(ProbNet probNet)
 	{
         List<Potential> linkRestrictions = new ArrayList<> ();
-        for(Link link:  probNet.getGraph ().getLinks ())
+        for(Link<Node> link:  probNet.getLinks ())
         {
             if(link.hasRestrictions ())
             {

@@ -17,7 +17,7 @@ import org.junit.Test;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
-import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.InferenceAlgorithmTests;
@@ -229,7 +229,7 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
     }
     
     /**
-     * @throws ProbNodeNotFoundException
+     * @throws NodeNotFoundException
      * Tests the a priori joint probabilities obtained in the network Asia
      * @throws UnexpectedInferenceException 
      * @throws IncompatibleEvidenceException 
@@ -237,7 +237,7 @@ public class LikelihoodWeightingTest extends InferenceAlgorithmTests
      */
     @Test
     public void testAPosterioriFamilyJointProbabilitiesBN_Asia ()
-        throws ProbNodeNotFoundException,
+        throws NodeNotFoundException,
         IncompatibleEvidenceException,
         UnexpectedInferenceException, NotEvaluableNetworkException
     {

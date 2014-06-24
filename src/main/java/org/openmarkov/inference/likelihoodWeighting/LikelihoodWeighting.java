@@ -27,6 +27,7 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.modelUncertainty.XORShiftRandom;
+import org.openmarkov.core.model.network.potential.Intervention;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
@@ -636,5 +637,12 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 	public Potential getExpectedUtilities(Variable decisionVariable)
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
 		throw new sun.reflect.generics.reflectiveObjects.NotImplementedException();
+	}
+
+	@Override
+	public Intervention getOptimalStrategy() throws IncompatibleEvidenceException,
+			UnexpectedInferenceException {
+		// TODO Auto-generated method stub
+		return null;
 	}       
 }

@@ -20,7 +20,7 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
-import org.openmarkov.core.inference.InferenceAlgorithmTests;
+import org.openmarkov.core.inference.InferenceAlgorithmBNTest;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.Finding;
 import org.openmarkov.core.model.network.NodeType;
@@ -36,7 +36,7 @@ import org.openmarkov.inference.variableElimination.VariableElimination;
 /**
  * @author ibermejo
  */
-public class LikelihoodWeightingTest extends InferenceAlgorithmTests
+public class LikelihoodWeightingTest extends InferenceAlgorithmBNTest
 {
     private ProbNet             net;
     private LikelihoodWeighting lwAlgorithm;

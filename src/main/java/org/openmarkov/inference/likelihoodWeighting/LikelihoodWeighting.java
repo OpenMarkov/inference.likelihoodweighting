@@ -256,10 +256,9 @@ public class LikelihoodWeighting extends InferenceAlgorithm
 		
     }  
 
-	@SuppressWarnings("restriction")
     @Override
 	public TablePotential getGlobalUtility() throws IncompatibleEvidenceException {
-	    throw new sun.reflect.generics.reflectiveObjects.NotImplementedException();
+	    return null;
 	}
 	
     @Override
@@ -625,18 +624,16 @@ public class LikelihoodWeighting extends InferenceAlgorithm
         return positiveSampleCount/(double)sampleSize;
     }
 
-	@SuppressWarnings("restriction")
 	@Override
 	public Potential getOptimizedPolicy(Variable decisionVariable)
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		throw new sun.reflect.generics.reflectiveObjects.NotImplementedException();
+	    return null;
 	}
 
-	@SuppressWarnings("restriction")
 	@Override
 	public Potential getExpectedUtilities(Variable decisionVariable)
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		throw new sun.reflect.generics.reflectiveObjects.NotImplementedException();
+	    return null;
 	}
 
 	@Override

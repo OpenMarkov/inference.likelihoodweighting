@@ -128,7 +128,6 @@ public class LikelihoodWeighting extends StochasticPropagationAlgorithm implemen
 
 		for (int i = 0; i < getSampleSize(); i++) {
 
-			// This loop is difficult to read in order to improve efficiency
 
 			int variableNumber = 0; // Counter of variable position
 			for (Potential potential : potentialsToSample) { // Iteration without index to avoid conversion of List to ArrayList

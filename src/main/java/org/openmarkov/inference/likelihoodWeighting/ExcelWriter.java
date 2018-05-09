@@ -1,20 +1,21 @@
 //package org.openmarkov.inference.likelihoodWeighting;
 //
-//import org.apache.poi.ss.usermodel.Cell;
-//import org.apache.poi.ss.usermodel.CellStyle;
-//import org.apache.poi.ss.usermodel.FillPatternType;
-//import org.apache.poi.ss.usermodel.Row;
+//import org.apache.poi.ss.usermodel.*;
+//import org.apache.poi.ss.util.CellRangeAddress;
 //import org.apache.poi.xssf.usermodel.*;
 //import org.openmarkov.core.exception.InvalidStateException;
 //import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 //import org.openmarkov.core.model.network.EvidenceCase;
 //import org.openmarkov.core.model.network.Variable;
 //import org.openmarkov.core.model.network.potential.TablePotential;
-//import org.openmarkov.gui.configuration.OpenMarkovPreferences;
-//import org.openmarkov.gui.graphic.VisualChanceNode;
+//
+//// Only if this class is implemented in gui:
+//// import org.openmarkov.gui.configuration.OpenMarkovPreferences;
+//// import org.openmarkov.gui.graphic.VisualChanceNode;
 //
 //
 //import java.awt.*;
+//import java.awt.Color;
 //import java.io.FileNotFoundException;
 //import java.io.FileOutputStream;
 //import java.io.IOException;
@@ -25,34 +26,42 @@
 //import java.util.List;
 //
 //
+//
 //public class ExcelWriter {
 //
-//    // Extracted from VisualNodeChance class.
-//    // TODO Ask Jorge if .gui maven dependence is authorized
-//    // If not, destroy the getter method ".getBackgroundPreResolutionFindingColor()"
+////    // If this class is implemented in gui, extract colors from VisualNodeChance class:
+////
+////    /**
+////     * Internal color of the visual node when there is no finding established. This color is imported from user
+////     * preferences.
+////     */
+////    private static final Color CHANCE_NODE_COLOR = OpenMarkovPreferences
+////            .getColor(OpenMarkovPreferences.NODECHANCE_BACKGROUND_COLOR, OpenMarkovPreferences.OPENMARKOV_COLORS,
+////                    new Color(251, 249, 153));
+////    /**
+////     * Internal color when the node has a finding. I made no distinction between pre and post-resolution because
+////     * this class is only implemented to Bayesian Nets, and they ignore that distinction. This color is imported
+////     * from VisualChanceNode class.
+////     */
+////    private static final Color FINDING_NODE_COLOR = VisualChanceNode.getBackgroundPreResolutionFindingColor();
+//
+//    // If it can't access gui, hardcode colors:
+//
+//    private static final Color CHANCE_NODE_COLOR = new Color(251, 249, 153);
+//    private static final Color FINDING_NODE_COLOR = Color.GRAY;
+//
 //
 //    /**
-//     * Internal color of the visual node when there is no finding established. This color is imported from user
-//     * preferences.
-//     */
-//    private static final Color CHANCE_NODE_COLOR = OpenMarkovPreferences
-//            .getColor(OpenMarkovPreferences.NODECHANCE_BACKGROUND_COLOR, OpenMarkovPreferences.OPENMARKOV_COLORS,
-//                    new Color(251, 249, 153));
-//    /**
-//     * Internal color when the node has a finding. I made no distinction between pre and post-resolution because
-//     * this class is only implemented to Bayesian Nets, and they ignore that distinction. This color is imported
-//     * from VisualChanceNode class.
-//     */
-//    private static final Color FINDING_NODE_COLOR = VisualChanceNode.getBackgroundPreResolutionFindingColor(); // TODO fix
-//    /**
-//     * Color of the table headers
+//     * Colors of the table headers
 //     */
 //    private static final Color HEADER_COLOR = new java.awt.Color(251, 210, 153);
+//    private static final Color HEADER_COLOR_2 = new java.awt.Color(255, 220, 180);
 //
 //    /**
 //     * Name for the spreadsheet created.
 //     */
-//    private static String FILE_NAME = "/home/iago/untitled.xlsx";
+//    private static String FILE_NAME = "/home/iago/untitled.xlsx"; // TODO Generalize save route
+//
 //
 //
 //
@@ -95,6 +104,7 @@
 //        XSSFWorkbook workbook = new XSSFWorkbook();
 //
 //
+//
 //        // Create styles
 //
 //        // Font with big emphasis for the next styles
@@ -108,7 +118,17 @@
 //
 //        topTable.setFillForegroundColor(new XSSFColor(HEADER_COLOR));
 //        topTable.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+//        topTable.setAlignment(HorizontalAlignment.LEFT);
 //        topTable.setFont(bigBoldArial);
+//
+//
+//        // Header of table centered
+//        XSSFCellStyle centeredTopTable = workbook.createCellStyle();
+//
+//        centeredTopTable.setFillForegroundColor(new XSSFColor(HEADER_COLOR_2));
+//        centeredTopTable.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+//        centeredTopTable.setAlignment(HorizontalAlignment.CENTER);
+//        centeredTopTable.setFont(bigBoldArial);
 //
 //        // Chance node
 //        XSSFCellStyle chanceNode = workbook.createCellStyle();
@@ -124,7 +144,7 @@
 //        bigWhiteArial.setFontName("Arial");
 //        bigWhiteArial.setFontHeightInPoints((short) 11);
 //        bigWhiteArial.setBold(true);
-//        bigWhiteArial.setColor(new XSSFColor(new java.awt.Color(255, 255, 255)));
+//        bigWhiteArial.setColor(new XSSFColor(new Color(255, 255, 255)));
 //
 //        // Node with finding
 //        XSSFCellStyle findingNode = workbook.createCellStyle();
@@ -136,6 +156,10 @@
 //        // No more than four decimal places
 //        XSSFCellStyle smartDecimals = workbook.createCellStyle();
 //        smartDecimals.setDataFormat(workbook.createDataFormat().getFormat("0.####"));
+//
+//        // No more than four decimal places
+//        XSSFCellStyle smartFewDecimals = workbook.createCellStyle();
+//        smartFewDecimals.setDataFormat(workbook.createDataFormat().getFormat("0.##"));
 //
 //
 //
@@ -186,9 +210,9 @@
 //            double weight = sampleStorage[rowNum - 1][sampledVariables.size()];
 //            Color weightColor;
 //            if (weight == 0) {
-//                weightColor = new java.awt.Color(255,120,120);
+//                weightColor = new Color(255,120,120);
 //            } else {
-//                weightColor = new java.awt.Color(120,255,120);
+//                weightColor = new Color(120,255,120);
 //            }
 //
 //            // Create the specific style to convey graphically the weight
@@ -217,35 +241,53 @@
 //
 //        // ROWS OF ALGORITHM DATA
 //
-//        algorithmData.createRow(0).createCell(0).setCellValue("Algorithm");
-//        algorithmData.createRow(0).createCell(1).setCellValue(algorithm.name);
+//        generalStats.createRow(0).createCell(0).setCellValue("Algorithm");
+//        generalStats.getRow(0).getCell(0).setCellStyle(topTable);
+//        generalStats.getRow(0).createCell(1).setCellValue(algorithm.name);
+//        generalStats.getRow(0).getCell(1).setCellStyle(subTopTable);
 //
-//        algorithmData.createRow(1).createCell(0).setCellValue("Nº of samples");
-//        algorithmData.createRow(1).createCell(1).setCellValue(algorithm.getSampleSize());
+//        generalStats.createRow(1).createCell(0).setCellValue("Computing time (ms)");
+//        generalStats.getRow(1).getCell(0).setCellStyle(topTable);
+//        generalStats.getRow(1).createCell(1).
+//                setCellValue(algorithm.getAlgorithmExecutionTime());
+//        generalStats.getRow(1).getCell(1).setCellStyle(smartFewDecimals);
 //
-//        algorithmData.createRow(2).createCell(0).setCellValue("Computing time");
-//        algorithmData.createRow(2).createCell(1).setCellValue(algorithm.name);
+//        generalStats.createRow(2).createCell(0).setCellValue("Computing time per sample (ms)");
+//        generalStats.getRow(2).getCell(0).setCellStyle(topTable);
+//        generalStats.getRow(2).createCell(1).
+//                setCellValue(algorithm.getAlgorithmExecutionTime()/algorithm.getSampleSize());
+//        generalStats.getRow(2).getCell(1).setCellStyle(smartDecimals);
 //
-//        algorithmData.createRow(3).createCell(0).setCellValue("Computing time per sample");
-//        algorithmData.createRow(3).createCell(1).setCellValue(algorithm.name);
+//        generalStats.createRow(3).createCell(0).setCellValue("Nº of samples");
+//        generalStats.getRow(3).getCell(0).setCellStyle(topTable);
+//        generalStats.getRow(3).createCell(1).setCellValue(algorithm.getSampleSize());
 //
-//        algorithmData.createRow(4).createCell(0).setCellValue("Non-null samples");
-//        algorithmData.createRow(4).createCell(1).setCellValue(algorithm.getPositiveSampleCount());
+//        generalStats.createRow(4).createCell(0).setCellValue("Non-null samples");
+//        generalStats.getRow(4).getCell(0).setCellStyle(topTable);
+//        generalStats.getRow(4).createCell(1).setCellValue(algorithm.getPositiveSampleCount());
 //
-//        algorithmData.createRow(5).createCell(0).setCellValue("Accumulated weight");
-//        algorithmData.createRow(5).createCell(1).setCellValue(algorithm.getAccumulatedWeight());
+//        generalStats.createRow(5).createCell(0).setCellValue("Accumulated weight");
+//        generalStats.getRow(5).getCell(0).setCellStyle(topTable);
+//        generalStats.getRow(5).createCell(1).setCellValue(algorithm.getAccumulatedWeight());
+//        generalStats.getRow(5).getCell(1).setCellStyle(smartFewDecimals);
 //
-//        int totalRowsOfAlgorithmData = 0;
+//        // Empty row
+//
+//        rowNum = 7; // Rows written until here
 //
 //        // ROW OF TITLES
-//        titlesRow = generalStats.createRow(0);
+//        titlesRow = generalStats.createRow(rowNum);
 //        titlesRow.createCell(0).setCellValue("Variable");
+//
+//        // Big long cell for state names
+//        generalStats.addMergedRegion(new CellRangeAddress(rowNum, rowNum, 1, maxNStates));
 //        titlesRow.createCell(1).setCellValue("States");
 //        // Set header style
 //        for (int colNum = 0; colNum < 2; colNum++) {
-//            titlesRow.getCell(colNum).setCellStyle(topTable);
+//            titlesRow.getCell(colNum).setCellStyle(centeredTopTable);
 //        }
-//        rowNum = 1; // The row we are writing
+//
+//        rowNum++ ;
 //
 //        // Write about evidence variables that have not been sampled
 //        for (int variablePosition = 0; variablePosition < evidenceVariables.size(); variablePosition++) {
@@ -291,24 +333,22 @@
 //                    int value = 0;
 //                    if (evidenceCase.getState(evidenceVariable) == colNum - 1) {
 //                        value = 1;
-//                    } else
-//                    approxProbsRow.createCell(colNum)
-//                            .setCellValue(value);
+//                    }
+//                    approxProbsRow.createCell(colNum).setCellValue(value);
 //                }
 //
 //                // ROW OF EXACT PROBABILITIES
 //                Row exactProbsRow = generalStats.createRow(rowNum + 3);
 //                Cell exactProbs = exactProbsRow.createCell(0);
-//                exactProbs.setCellValue("Approximated probability");
+//                exactProbs.setCellValue("Exact probability");
 //                exactProbs.setCellStyle(subTopTable);
 //                // Write the finding
 //                for (int colNum = 1; colNum < evidenceVariable.getNumStates() + 1; colNum++) {
 //                    int value = 0;
 //                    if (evidenceCase.getState(evidenceVariable) == colNum - 1) {
 //                        value = 1;
-//                    } else
-//                        exactProbsRow.createCell(colNum)
-//                                .setCellValue(value);
+//                    }
+//                    exactProbsRow.createCell(colNum).setCellValue(value);
 //                }
 //
 //                // EMPTY ROW
@@ -406,7 +446,9 @@
 //        try {
 //            FileOutputStream outputStream = new FileOutputStream(FILE_NAME);
 //            workbook.write(outputStream);
-//            workbook.close(); // remember to close
+//            // remember to close
+//            outputStream.close();
+//            // workbook.close(); is only valid in apache.poi 3.17
 //        } catch (FileNotFoundException e) {
 //            e.printStackTrace();
 //        } catch (IOException e) {

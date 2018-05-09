@@ -32,93 +32,51 @@ import sun.reflect.generics.reflectiveObjects.NotImplementedException;
 
 import java.util.*;
 
+/**
+ * Father of likelihood wieghting and logic sampling for bayesian networks. It reunites its many similarities.
+ *
+ * @author ibermejo
+ * @author fjdiez
+ * @author iagoparis
+ * @version 1.0
+ */
+
 public abstract class StochasticPropagationAlgorithm extends InferenceAlgorithm implements Propagation {
 
+    // ATTRIBUTES
 
-    private static final int DEFAULT_SAMPLE_SIZE = 10000; // Number of samples defined as constant
-    private int sampleSize = DEFAULT_SAMPLE_SIZE;
-    public String name = "undefinedStochasticPropagationAlgorithm";
-
-    public String getNetName() {
-        return netName;
-    }
-
+    public String name = "undefinedStochasticPropagationAlgorithm"; // Default name. Should not get to the final algorithm
     public String netName = "anyNetYet";
 
-    public double getTimeElapsed() {
-        return timeElapsed;
-    }
-
-    public void setTimeElapsed(double timeElapsed) {
-        this.timeElapsed = timeElapsed;
-    }
-
-    public double timeElapsed;
-
-
-    public HashMap<Variable, TablePotential> getPotentialsStorage() {
-        return potentialsStorage;
-    }
-
-    public void setPotentialsStorage(HashMap<Variable, TablePotential> potentialsStorage) {
-        this.potentialsStorage = potentialsStorage;
-    }
-
-    private HashMap<Variable, TablePotential> potentialsStorage;
-
-    public List<Variable> getVariablesToSample() {
-        return variablesToSample;
-    }
-
-    public void setVariablesToSample(List<Variable> variablesToSample) {
-        this.variablesToSample = variablesToSample;
-    }
+    private static final int DEFAULT_SAMPLE_SIZE = 10000; // Default sample size
+    private int sampleSize = DEFAULT_SAMPLE_SIZE;
+    public Stopwatch stopwatch = new Stopwatch();
+    private double algorithmExecutionTime = 0;
 
     private List<Variable> variablesToSample;
 
-    public boolean isStoreSamples() {
-        return storeSamples;
-    }
-
-    public void setStoreSamples(boolean storeSamples) {
-        this.storeSamples = storeSamples;
-    }
-
+    /**
+     * Should the algorithm store samples (e. g. for printing purposes).
+     */
     private boolean storeSamples = false;
-
     private double[][] sampleStorage;
-
-    public double[][] getSampleStorage() {
-        return sampleStorage;
-    }
-
-    public void setSampleStorage(double[][] sampleStorage) {
-        this.sampleStorage = sampleStorage;
-    }
-
-
-    private double accumulatedWeight;
-
-    public int getPositiveSampleCount() {
-        return positiveSampleCount;
-    }
-
-    public void setAccumulatedWeight(double accumulatedWeight) {
-        this.accumulatedWeight = accumulatedWeight;
-    }
-
-    public void setPositiveSampleCount(int positiveSampleCount) {
-        this.positiveSampleCount = positiveSampleCount;
-    }
+    private HashMap<Variable, TablePotential> potentialsStorage;
 
     /**
-     * number of samples in which the weight is non-null
+     * Sum of every weight computed
+     */
+    private double accumulatedWeight;
+
+    /**
+     * Number of samples in which the weight is non-null
      */
     private int positiveSampleCount;
 
     private EvidenceCase postResolutionEvidence;
 
 
+
+    // CONSTRUCTOR
 
     public StochasticPropagationAlgorithm(ProbNet probNet) throws NotEvaluableNetworkException {
         super(probNet);
@@ -127,16 +85,101 @@ public abstract class StochasticPropagationAlgorithm extends InferenceAlgorithm 
     }
 
 
-    @Override
-    public void setPostResolutionEvidence(EvidenceCase postResolutionEvidence) {
-        this.postResolutionEvidence = postResolutionEvidence;
+
+    // GETTERS AND SETTERS
+
+    public String getNetName() {
+        return netName;
     }
 
+    /**
+     * @param sampleSize the sampleSize to set
+     */
+    public void setSampleSize(int sampleSize) {
+        this.sampleSize = sampleSize;
+    }
+
+    /**
+     * @return the sampleSize
+     */
+    public int getSampleSize() {
+        return sampleSize;
+    }
+
+    public double getAlgorithmExecutionTime() {
+        return algorithmExecutionTime;
+    }
+
+    public List<Variable> getVariablesToSample() {
+        return variablesToSample;
+    }
+    public void setVariablesToSample(List<Variable> variablesToSample) {
+        this.variablesToSample = variablesToSample;
+    }
 
     @Override
     public void setVariablesOfInterest(List<Variable> variablesOfInterest) {
 
     }
+
+
+    // Storage getters and setters
+    public boolean isStoreSamples() {
+        return storeSamples;
+    }
+    public void setStoreSamples(boolean storeSamples) {
+        this.storeSamples = storeSamples;
+    }
+
+    public double[][] getSampleStorage() {
+        return sampleStorage;
+    }
+    public void setSampleStorage(double[][] sampleStorage) {
+        this.sampleStorage = sampleStorage;
+    }
+
+    public HashMap<Variable, TablePotential> getPotentialsStorage() {
+        return potentialsStorage;
+    }
+    public void setPotentialsStorage(HashMap<Variable, TablePotential> potentialsStorage) {
+        this.potentialsStorage = potentialsStorage;
+    }
+
+
+    public int getPositiveSampleCount() {
+        return positiveSampleCount;
+    }
+    public void setPositiveSampleCount(int positiveSampleCount) {
+        this.positiveSampleCount = positiveSampleCount;
+    }
+
+    /**
+     * Returns the accumulatedWeight.
+     *
+     * @return the accumulatedWeight.
+     */
+    public double getAccumulatedWeight() {
+        return accumulatedWeight;
+    }
+    public void setAccumulatedWeight(double accumulatedWeight) {
+        this.accumulatedWeight = accumulatedWeight;
+    }
+
+
+    public double getPositiveSampleRatio() {
+        return positiveSampleCount / (double) sampleSize;
+    }
+
+
+
+    public EvidenceCase getPostResolutionEvidence() {
+        return postResolutionEvidence;
+    }
+    @Override
+    public void setPostResolutionEvidence(EvidenceCase postResolutionEvidence) {
+        this.postResolutionEvidence = postResolutionEvidence;
+    }
+
 
     @Override
     protected List<NetworkType> getPossibleNetworkTypes() {
@@ -157,10 +200,35 @@ public abstract class StochasticPropagationAlgorithm extends InferenceAlgorithm 
     }
 
 
+    // Utilities getters. Not implemented for bayesian networks.
+    public TablePotential getGlobalUtility() throws IncompatibleEvidenceException {
+        return null;
+    }
+    public Potential getOptimizedPolicy(Variable decisionVariable)
+            throws IncompatibleEvidenceException, UnexpectedInferenceException {
+        return null;
+    }
 
+    public Potential getExpectedUtilities(Variable decisionVariable)
+            throws IncompatibleEvidenceException, UnexpectedInferenceException {
+        return null;
+    }
 
+    public StrategyTree getOptimalStrategy()
+            throws IncompatibleEvidenceException, UnexpectedInferenceException {
+        // TODO Auto-generated method stub
+        return null;
+    }
+    // END OF GETTERS AND SETTERS
 
-    /// From Propagation
+    /**
+     * Calls the next constructor with the default variables of interest of the net
+     *
+     * @return a HashMap with a potential asociated to each variable
+     * @throws IncompatibleEvidenceException
+     * @throws UnexpectedInferenceException
+     * @throws NotEvaluableNetworkException
+     */
     @Override
     public HashMap<Variable, TablePotential> getPosteriorValues() throws IncompatibleEvidenceException,
             UnexpectedInferenceException, NotEvaluableNetworkException {
@@ -169,12 +237,20 @@ public abstract class StochasticPropagationAlgorithm extends InferenceAlgorithm 
     }
 
 
-
+    /**
+     * Propagates the evidence through the net using a stochastic propagation algorithm
+     *
+     * @return a HashMap with a potential asociated to each variable
+     * @throws IncompatibleEvidenceException
+     * @throws UnexpectedInferenceException
+     * @throws NotEvaluableNetworkException
+     */
     public HashMap<Variable, TablePotential> getPosteriorValues(List<Variable> variablesOfInterest)
             throws IncompatibleEvidenceException, UnexpectedInferenceException,
                    NotEvaluableNetworkException {
 
-        double startTime = System.currentTimeMillis();
+        // Begin the time measure
+        stopwatch.on();
 
         EvidenceCase evidence = getPostResolutionEvidence();
         evidence.fuse(getPreResolutionEvidence(), true);
@@ -245,6 +321,7 @@ public abstract class StochasticPropagationAlgorithm extends InferenceAlgorithm 
 			}
 		}*/
 
+
         ArrayList<double[]> accumulatedProbabilities = sampleAndWeigh(variablesOfInterest, evidence,
                                                                     potentialsToSample, linkRestrictions, storeSamples);
 
@@ -275,45 +352,29 @@ public abstract class StochasticPropagationAlgorithm extends InferenceAlgorithm 
                     .put(variablesOfInterest.get(i), sampledProbabilities);
         }
 
+        // stop the time measure
+        algorithmExecutionTime = stopwatch.off();
+
         if (storeSamples) {
             setPotentialsStorage(posteriorValues);
         }
 
-        double endTime = System.currentTimeMillis();
-        setTimeElapsed(endTime - startTime);
         return posteriorValues;
 
     } // End of getPosteriorValues
 
-    /// Abstract method that each child polymorphs
+
+    // Abstract methods that each child polymorphs
     protected abstract ArrayList<double[]> sampleAndWeigh(List<Variable> variablesOfInterest, EvidenceCase evidence,
                                                           List<Potential> potentialsToSample, List<Potential> linkRestrictions,
                                                           boolean storeSamples)
                                                     throws IncompatibleEvidenceException;
 
-
     protected abstract List<Variable> getVariablesToSample(List<Variable> variablesOfInterest, EvidenceCase evidence);
 
-    /*/// Method to implement in childs and address difference in the variables to sample in each algorithm
-    private List<Variable> getVariablesToSample(List<Variable> variablesOfInterest, EvidenceCase evidence)
-                                                                                throws NoSuchMethodException {
-        throw new NoSuchMethodException("The program tried to run getVariablesToSample method, which is only " +
-                "implemented in children. So a null value will break your program.");
-
-    }
 
 
-    /// Method that samples and weigh according to the algorithm
-    private ArrayList<double[]> sampleAndWeigh(List<Variable> variablesOfInterest, EvidenceCase evidence,
-                                               List<Potential> potentialsToSample, List<Potential> linkRestrictions)
-                                                throws NoSuchMethodException {
-
-        throw new NoSuchMethodException("The program tried to run sampleAndWeigh method, which is only " +
-                    "implemented in children. So a null value will break your program.");
-
-    } */
-
-    /// OTHER METHODS USED
+    // OTHER METHODS USED
 
     private int getSampleIndex(List<Variable> variables, int[] offsets,
                                HashMap<Variable, Integer> sampledStateIndexes) {
@@ -329,14 +390,7 @@ public abstract class StochasticPropagationAlgorithm extends InferenceAlgorithm 
     }
 
 
-    /**
-     * @param sampleSize the sampleSize to set
-     */
-    public void setSampleSize(int sampleSize) {
-        this.sampleSize = sampleSize;
-    }
-
-    /// For tuning nets
+    // For tuning nets
     private void setEvidenceInDecisionNodes(ProbNet probNet, EvidenceCase evidence)
             throws IncompatibleEvidenceException {
 
@@ -361,7 +415,7 @@ public abstract class StochasticPropagationAlgorithm extends InferenceAlgorithm 
         return linkRestrictions;
     }
 
-    /// METHODS NOT USED
+    // METHODS NOT USED
 
     // Only in test
     public Map<Variable, TablePotential> getFamilyJointProbabilities() throws IncompatibleEvidenceException {
@@ -590,57 +644,5 @@ public abstract class StochasticPropagationAlgorithm extends InferenceAlgorithm 
         return jointProbability;
     }
 
-
-    public TablePotential getGlobalUtility() throws IncompatibleEvidenceException {
-        return null;
-    }
-
-
-    /**
-     * Returns the accruedWeight.
-     *
-     * @return the accruedWeight.
-     */
-    public double getAccumulatedWeight() {
-        return accumulatedWeight;
-    }
-
-    /**
-     * Returns the accruedWeight.
-     *
-     * @return the accruedWeight.
-     */
-    //Repeated
-    public double getPositiveSampleRatio() {
-        return positiveSampleCount / (double) sampleSize;
-    }
-
-    public Potential getOptimizedPolicy(Variable decisionVariable)
-            throws IncompatibleEvidenceException, UnexpectedInferenceException {
-        return null;
-    }
-
-    public Potential getExpectedUtilities(Variable decisionVariable)
-            throws IncompatibleEvidenceException, UnexpectedInferenceException {
-        return null;
-    }
-
-    public StrategyTree getOptimalStrategy()
-            throws IncompatibleEvidenceException, UnexpectedInferenceException {
-        // TODO Auto-generated method stub
-        return null;
-    }
-
-
-    /**
-     * @return the sampleSize
-     */
-    public int getSampleSize() {
-        return sampleSize;
-    }
-
-    public EvidenceCase getPostResolutionEvidence() {
-        return postResolutionEvidence;
-    }
 
 }

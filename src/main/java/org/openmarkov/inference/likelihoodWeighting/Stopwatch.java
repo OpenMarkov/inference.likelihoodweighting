@@ -20,7 +20,7 @@ public class Stopwatch {
             startTime = System.nanoTime();
         }
         else {
-            System.out.println("This stopwatch is already running!");
+            System.out.println("This stopwatch is already running!"); // TODO These messages are only to programmers
         }
     }
 

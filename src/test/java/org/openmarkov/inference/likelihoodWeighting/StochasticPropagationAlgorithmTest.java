@@ -379,7 +379,7 @@ public class StochasticPropagationAlgorithmTest {
 	 * testStorage() is the body of the program. It tests the sampling save and output as Excel functions.
 	 * It will print the variables sampled.
 	 * Then a matrix with the samples and a weight in the extra column
-	 * Finally it will output in an Excel file (using ExcelWriter class) those results.
+	 * Finally it will output in an Excel file (using WriteToXlsx class) those results.
 	 *
 	 * @param net is the net suffering the algorithm.
 	 * @param AlgorithmName is what it says.
@@ -457,7 +457,9 @@ public class StochasticPropagationAlgorithmTest {
 		// Printing
 		System.out.println(algorithm.getVariablesToSample());
 		matrixPrettyPrint(algorithm.getSampleStorage());
-		ExcelWriter.write(algorithm);
+		WriteToXlsx output = new WriteToXlsx(algorithm);
+		// Can I omit the asignation, since the constructor already
+		// prints to xlsx?
 	}
 
 	/**

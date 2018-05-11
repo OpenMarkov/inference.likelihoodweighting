@@ -49,8 +49,23 @@ public class LogicSampling extends StochasticPropagationAlgorithm implements Pro
 		setPostResolutionEvidence(new EvidenceCase());
 	}
 
-	// Samples and weight those samples as Logic Sampling (zeroing when sampled evidence variable is not finding)
-	// Storage may be activated for printing purposes.
+	/**
+	 * Samples and weights those samples using Logic Sampling algorithm (matching sampled evidence variable with
+	 * the findings). Storage may be activated for printing purposes.
+	 *
+	 * @param variablesOfInterest The variables that the algorithm takes into account (usually means everyone).
+	 * @param evidence The findings.
+	 * @param potentialsToSample The potentials of the variables that will be sampled.
+	 * @param linkRestrictions
+	 * @param storeSamples If the samples should be stored or not (for printing purposes).
+	 * @return The sampled probabilities computed for every variable
+	 *
+	 * @throws IncompatibleEvidenceException if all the samples are weighted as 0. It could mean that the evidence case
+	 * is very specific.
+	 *
+	 * If samples are stored, they will be in the variable sampleStorage of the parent class
+	 * StochasticPropagationAlgorithm
+	 */
 	protected ArrayList<double[]> sampleAndWeigh(List<Variable> variablesOfInterest, EvidenceCase evidence,
 											     List<Potential> potentialsToSample, List<Potential> linkRestrictions,
 												 boolean storeSamples)
@@ -176,6 +191,7 @@ public class LogicSampling extends StochasticPropagationAlgorithm implements Pro
 
 
 		if (accumulatedWeight == 0) {
+			// TODO Convert in a warning for the user
 			throw new IncompatibleEvidenceException("All samples have been weighted as 0.");
 		}
 
@@ -186,7 +202,13 @@ public class LogicSampling extends StochasticPropagationAlgorithm implements Pro
 		return accumulatedProbabilities;
 	}
 
-	// Variables to sample are that of interest for Logic Sampling algorithm
+	/**
+	 * Variables to sample are that of interest for Logic Sampling algorithm.
+	 *
+	 * @param variablesOfInterest
+	 * @param evidence The findings.
+	 * @return the variables that must be sampled.
+	 */
     protected List<Variable> getVariablesToSample(List<Variable> variablesOfInterest, EvidenceCase evidence) {
         return variablesOfInterest;
     }

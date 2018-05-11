@@ -8,10 +8,7 @@
 //import org.openmarkov.core.model.network.EvidenceCase;
 //import org.openmarkov.core.model.network.Variable;
 //import org.openmarkov.core.model.network.potential.TablePotential;
-//
-//// Only if this class is implemented in gui:
-//// import org.openmarkov.gui.configuration.OpenMarkovPreferences;
-//// import org.openmarkov.gui.graphic.VisualChanceNode;
+//import sun.invoke.empty.Empty;
 //
 //
 //import java.awt.*;
@@ -27,54 +24,35 @@
 //
 //
 //
-//public class ExcelWriter {
+//public class WriteToXlsx {
 //
-////    // If this class is implemented in gui, extract colors from VisualNodeChance class:
-////
-////    /**
-////     * Internal color of the visual node when there is no finding established. This color is imported from user
-////     * preferences.
-////     */
-////    private static final Color CHANCE_NODE_COLOR = OpenMarkovPreferences
-////            .getColor(OpenMarkovPreferences.NODECHANCE_BACKGROUND_COLOR, OpenMarkovPreferences.OPENMARKOV_COLORS,
-////                    new Color(251, 249, 153));
-////    /**
-////     * Internal color when the node has a finding. I made no distinction between pre and post-resolution because
-////     * this class is only implemented to Bayesian Nets, and they ignore that distinction. This color is imported
-////     * from VisualChanceNode class.
-////     */
-////    private static final Color FINDING_NODE_COLOR = VisualChanceNode.getBackgroundPreResolutionFindingColor();
+//    // Constructor
+//    public WriteToXlsx(StochasticPropagationAlgorithm algorithm) throws InvalidStateException {
 //
-//    // If it can't access gui, hardcode colors:
+//        // COLORS
+//        final Color CHANCE_NODE_COLOR = new Color(251, 249, 153);
+//        final Color FINDING_NODE_COLOR = Color.GRAY;
 //
-//    private static final Color CHANCE_NODE_COLOR = new Color(251, 249, 153);
-//    private static final Color FINDING_NODE_COLOR = Color.GRAY;
+//        /**
+//         * Colors of the table headers
+//         */
+//        final Color HEADER_COLOR = new java.awt.Color(251, 210, 153);
+//        final Color HEADER_COLOR_2 = new java.awt.Color(255, 220, 180);
 //
-//
-//    /**
-//     * Colors of the table headers
-//     */
-//    private static final Color HEADER_COLOR = new java.awt.Color(251, 210, 153);
-//    private static final Color HEADER_COLOR_2 = new java.awt.Color(255, 220, 180);
-//
-//    /**
-//     * Name for the spreadsheet created.
-//     */
-//    private static String FILE_NAME = "/home/iago/untitled.xlsx"; // TODO Generalize save route
-//
-//
-//
-//
-//    public static void write(StochasticPropagationAlgorithm algorithm) throws InvalidStateException {
+//        /**
+//         * Name for the spreadsheet created.
+//         */
+//        String FILE_NAME = "/home/iago/untitled.xlsx"; // TODO Generalize save route - JFileChooser
 //
 //        // GETTING DATA FROM THE ALGORITHM
 //        // Samples
-//        double[][] sampleStorage = algorithm.getSampleStorage();
-//
-//        if (sampleStorage.length == 0) {
-//            System.out.println("There is no data stored in this algorithm. You need to call .setStoreSamples(true) and" +
-//                    " then .getPosteriorValues to store something.");
-//            return;
+//        try {
+//            double[][] sampleStorage = algorithm.getSampleStorage();
+//            if (sampleStorage.length == 0) {
+//                throw new NullPointerException();
+//            }
+//        } catch(NullPointerException e) {
+//            System.out.println("There is no database"); // ¿Como expulsar esta información?
 //        }
 //
 //        // Potentials
@@ -96,7 +74,9 @@
 //        List<Variable> evidenceVariables = evidenceCase.getVariables();
 //
 //        // Set the algorithm in the name of the file
-//        FILE_NAME = "/home/iago/" + algorithm.getNetName() + " " + algorithm.name + " samples.xlsx";
+//        // TODO Use localization string for samples
+//        FILE_NAME = "~/" + algorithm.getNetName() + " " + algorithm.name + " samples.xlsx";
+//        // TODO Test if ~ works
 //
 //
 //        // CREATING THE WORKBOOK
@@ -176,7 +156,7 @@
 //
 //
 //        // SHEET OF SAMPLES
-//
+//        // TODO Localize every string below
 //        XSSFSheet samples = workbook.createSheet("Samples");
 //
 //        // TITLE ROW
@@ -314,10 +294,10 @@
 //                // Write non-sampled for them
 //                Row ocurrencesRow = generalStats.createRow(rowNum + 1);
 //                Cell nSamples = ocurrencesRow.createCell(0);
-//                nSamples.setCellValue("Nº of samples");
+//                nSamples.setCellValue("Ocurrences");
 //                nSamples.setCellStyle(subTopTable)
 //                ;
-//                // Write how many times each state has been sampled
+//                // Write non-sampled
 //                for (int colNum = 1; colNum < evidenceVariable.getNumStates() + 1; colNum++) {
 //                    ocurrencesRow.createCell(colNum)
 //                            .setCellValue("Non sampled");
@@ -454,7 +434,7 @@
 //        } catch (IOException e) {
 //            e.printStackTrace();
 //        }
-//
+//        // TODO Localize
 //        System.out.println("An Excel file with measured samples has been saved at " + FILE_NAME);
 //    }
 //
@@ -469,7 +449,7 @@
 //     * of {@paramref storage}.
 //     * @throws InvalidStateException
 //     */
-//    private static int getStateOccurrences(double[][] storage, int variablePosition, double stateIndex)
+//    private int getStateOccurrences(double[][] storage, int variablePosition, double stateIndex)
 //            throws InvalidStateException {
 //
 //        int sum = 0;

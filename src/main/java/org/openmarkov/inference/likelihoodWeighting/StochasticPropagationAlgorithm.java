@@ -45,7 +45,7 @@ public abstract class StochasticPropagationAlgorithm extends InferenceAlgorithm 
 
     // ATTRIBUTES
 
-    public String name = "undefinedStochasticPropagationAlgorithm"; // Default name. Should not get to the final algorithm
+    public String name = "undefinedStochasticPropagationAlgorithm"; // Default name. Should not get to the final algorithm.
     public String netName = "anyNetYet";
 
     private static final int DEFAULT_SAMPLE_SIZE = 10000; // Default sample size
@@ -92,16 +92,10 @@ public abstract class StochasticPropagationAlgorithm extends InferenceAlgorithm 
         return netName;
     }
 
-    /**
-     * @param sampleSize the sampleSize to set
-     */
+
     public void setSampleSize(int sampleSize) {
         this.sampleSize = sampleSize;
     }
-
-    /**
-     * @return the sampleSize
-     */
     public int getSampleSize() {
         return sampleSize;
     }
@@ -153,11 +147,6 @@ public abstract class StochasticPropagationAlgorithm extends InferenceAlgorithm 
         this.positiveSampleCount = positiveSampleCount;
     }
 
-    /**
-     * Returns the accumulatedWeight.
-     *
-     * @return the accumulatedWeight.
-     */
     public double getAccumulatedWeight() {
         return accumulatedWeight;
     }
@@ -165,7 +154,10 @@ public abstract class StochasticPropagationAlgorithm extends InferenceAlgorithm 
         this.accumulatedWeight = accumulatedWeight;
     }
 
-
+    /**
+     * Returns the ratio of non-null samples versus total samples.
+     *
+     */
     public double getPositiveSampleRatio() {
         return positiveSampleCount / (double) sampleSize;
     }

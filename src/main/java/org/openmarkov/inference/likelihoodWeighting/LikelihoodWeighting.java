@@ -54,8 +54,24 @@ public class LikelihoodWeighting extends StochasticPropagationAlgorithm implemen
         setPostResolutionEvidence(new EvidenceCase());
     }
 
-	// Samples and weight those samples as Likelihood Weighting (by conditional probabilities of evidence findings)
-	// Storage may be activated for printing purposes.
+
+	/**
+	 * Samples and weights those samples using Likelihood Weighting algorithm (by conditional probabilities of evidence
+	 * findings). Storage may be activated for printing purposes.
+	 *
+	 * @param variablesOfInterest The variables that the algorithm takes into account (usually means everyone).
+	 * @param evidence The findings.
+	 * @param potentialsToSample The potentials of the variables that will be sampled.
+	 * @param linkRestrictions
+	 * @param storeSamples If the samples should be stored or not (for printing purposes).
+	 * @return The sampled probabilities computed for every variable
+	 *
+	 * @throws IncompatibleEvidenceException if all the samples are weighted as 0. It could mean that the evidence case
+	 * is very specific.
+	 *
+	 * If samples are stored, they will be in the variable sampleStorage of the parent class
+	 * StochasticPropagationAlgorithm
+	 */
 	@Override
 	protected ArrayList<double[]> sampleAndWeigh(List<Variable> variablesOfInterest, EvidenceCase evidence,
 												 List<Potential> potentialsToSample, List<Potential> linkRestrictions,
@@ -209,6 +225,7 @@ public class LikelihoodWeighting extends StochasticPropagationAlgorithm implemen
 
 		}
 		if (accumulatedWeight == 0) {
+			// TODO Convert in a warning for the user
 			throw new IncompatibleEvidenceException("All samples have been weighted as 0.");
 		}
 
@@ -218,7 +235,13 @@ public class LikelihoodWeighting extends StochasticPropagationAlgorithm implemen
 		return accumulatedProbabilities;
 	}
 
-	// Variables to sample are that of interest except evidence ones for Likelihood Weighting algorithm.
+	/**
+	 * Variables to sample are that of interest except evidence ones for Likelihood Weighting algorithm.
+	 *
+	 * @param variablesOfInterest
+	 * @param evidence The findings.
+	 * @return the variables that must be sampled.
+	 */
 	@Override
 	protected List<Variable> getVariablesToSample(List<Variable> variablesOfInterest, EvidenceCase evidence) {
 		List<Variable> variablesToSample = new ArrayList<Variable>();

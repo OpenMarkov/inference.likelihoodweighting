@@ -457,7 +457,7 @@ public class StochasticPropagationAlgorithmTest {
 		// Printing
 		System.out.println(algorithm.getVariablesToSample());
 		matrixPrettyPrint(algorithm.getSampleStorage());
-		WriteToXlsx output = new WriteToXlsx(algorithm);
+		// WriteToXlsx output = new WriteToXlsx(algorithm);
 		// Can I omit the asignation, since the constructor already
 		// prints to xlsx?
 	}

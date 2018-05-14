@@ -27,6 +27,17 @@ import static org.junit.Assert.assertEquals;
 // import org.openmarkov.inference.variableElimination.VariableElimination;
 
 /**
+ * Likelihood weighting algorithm for bayesian networks.
+ /**
+ * Likelihood weighting algorithm for bayesian networks.
+ *
+ * @author ibermejo
+ * @author fjdiez
+ * @author iagoparis
+ * @version 1.0
+ */
+
+/**
  * Tests for LikelihoodWeighting and LogicalSamplingClass. Detailed explanations in each test header.
  */
 public class StochasticPropagationAlgorithmTest {
@@ -360,7 +371,7 @@ public class StochasticPropagationAlgorithmTest {
 	public void testStorage() throws NodeNotFoundException, InvalidStateException, IncompatibleEvidenceException,
 			NotEvaluableNetworkException, UnexpectedInferenceException {
 
-		testStorage(ExampleNets.buildBN_asia_java(),defaultAlgorithm,2);
+		testStorage(ExampleNets.buildBN_asia_java(),AlgorithmName.LIKELIHOOD_WEIGHTING,2);
 
 	}
 
@@ -368,7 +379,7 @@ public class StochasticPropagationAlgorithmTest {
 	 * testStorage() is the body of the program. It tests the sampling save and output as Excel functions.
 	 * It will print the variables sampled.
 	 * Then a matrix with the samples and a weight in the extra column
-	 * Finally it will output in an Excel file (using ExcelWriter class) those results.
+	 * Finally it will output in an Excel file (using WriteToXlsx class) those results.
 	 *
 	 * @param net is the net suffering the algorithm.
 	 * @param AlgorithmName is what it says.
@@ -446,10 +457,16 @@ public class StochasticPropagationAlgorithmTest {
 		// Printing
 		System.out.println(algorithm.getVariablesToSample());
 		matrixPrettyPrint(algorithm.getSampleStorage());
-		ExcelWriter.write(algorithm);
+		WriteToXlsx output = new WriteToXlsx(algorithm);
+		// Can I omit the asignation, since the constructor already
+		// prints to xlsx?
 	}
 
-
+	/**
+	 * Auxiliary method that prints the results of an algorithm to standard output
+	 *
+	 * @param results The variable-potential table that a stochastic algorithm returns.
+	 */
     private void printResults(HashMap<Variable,TablePotential> results) {
 
         // Nested class to compare variable's names and order them
@@ -487,6 +504,11 @@ public class StochasticPropagationAlgorithmTest {
 
     }
 
+	/**
+	 * Auxiliary method that prints nicely a matrix of doubles to standard output.
+	 *
+	 * @param matrix A double[][] array.
+	 */
 	public static void matrixPrettyPrint(double[][] matrix) {
 		int rows, columns; // size of the matrix in column and rows
 		rows = matrix.length;
@@ -508,6 +530,11 @@ public class StochasticPropagationAlgorithmTest {
 		System.out.println();
 	} // end matrixPrettyPrint
 
+	/**
+	 * Tests if topological sorting is working.
+	 *
+	 * @throws Exception
+	 */
 	@Test
 	public void testTopologicalSorting() throws Exception {
 		algorithm = returnChosenAlgorithm(defaultNet, defaultAlgorithm);
@@ -521,17 +548,6 @@ public class StochasticPropagationAlgorithmTest {
 		Assert.assertEquals(sortedVariables.get(0), defaultNet.getVariable("C"));
 		Assert.assertEquals(sortedVariables.get(1), defaultNet.getVariable("B"));
 		Assert.assertEquals(sortedVariables.get(2), defaultNet.getVariable("D"));
-	}
-
-	@Test public void testSampling() throws Exception {
-		algorithm = returnChosenAlgorithm(defaultNet, defaultAlgorithm);
-		List<Finding> findings = new ArrayList<Finding>();
-		List<Variable> variables = defaultNet.getVariables();
-		// Evidence: B = B1
-		findings.add(new Finding(variables.get(1), 1));
-		EvidenceCase evidence = new EvidenceCase(findings);
-		algorithm.setPostResolutionEvidence(evidence);
-		HashMap<Variable, TablePotential> lwInferenceResult = algorithm.getPosteriorValues();
 	}
 
 

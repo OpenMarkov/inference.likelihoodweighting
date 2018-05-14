@@ -26,31 +26,46 @@ import org.openmarkov.core.model.network.type.TuningNetworkType;
 import java.util.*;
 
 /**
- * Likelihood weighting algorithm for bayesian networks.
+ * Logic Sampling algorithm for bayesian networks.
  *
  * @author ibermejo
  * @author fjdiez
+ * @author iagoparis
  * @version 1.0
  */
 
 
 @InferenceAnnotation(name = "LogicSampling")
-
-
-
 public class LogicSampling extends StochasticPropagationAlgorithm implements Propagation {
 
 
 	private double accumulatedWeight;
 	private int positiveSampleCount;
 
-
+	// Constructor
 	public LogicSampling(ProbNet probNet) throws NotEvaluableNetworkException {
 		super(probNet);
 		this.name = "LogicSampling";
 		setPostResolutionEvidence(new EvidenceCase());
 	}
 
+	/**
+	 * Samples and weights those samples using Logic Sampling algorithm (matching sampled evidence variable with
+	 * the findings). Storage may be activated for printing purposes.
+	 *
+	 * @param variablesOfInterest The variables that the algorithm takes into account (usually means everyone).
+	 * @param evidence The findings.
+	 * @param potentialsToSample The potentials of the variables that will be sampled.
+	 * @param linkRestrictions
+	 * @param storeSamples If the samples should be stored or not (for printing purposes).
+	 * @return The sampled probabilities computed for every variable
+	 *
+	 * @throws IncompatibleEvidenceException if all the samples are weighted as 0. It could mean that the evidence case
+	 * is very specific.
+	 *
+	 * If samples are stored, they will be in the variable sampleStorage of the parent class
+	 * StochasticPropagationAlgorithm
+	 */
 	protected ArrayList<double[]> sampleAndWeigh(List<Variable> variablesOfInterest, EvidenceCase evidence,
 											     List<Potential> potentialsToSample, List<Potential> linkRestrictions,
 												 boolean storeSamples)
@@ -95,21 +110,23 @@ public class LogicSampling extends StochasticPropagationAlgorithm implements Pro
 
 		for (int i = 0; i < getSampleSize(); i++) {
 
-			// This loop is difficult to read in order to improve efficiency
-
 			int variableNumber = 0; // Counter of variable position in
-			for (Potential potential : potentialsToSample) { // Iteration without index to avoid conversion of List to ArrayList
+			for (Potential potential : potentialsToSample) { // Iteration without index to avoid conversion
+				// of List to ArrayList
 
 				int sample = potential.sampleConditionedVariable(randomGenerator, sampledStateIndexes);
 				sampledStateIndexes
 						.put(potential.getVariable(0), sample);
 
+				// If activated, store the sample
 				if (storeSamples) {
+					// pause the stopwatch
+					super.stopwatch.pause();
 					sampleStorage[i][variableNumber] = sample;
-							variableNumber++;
+					variableNumber++;
+					// restart it
+					super.stopwatch.on();
 				}
-
-				/// The function potential sample is only implemented for tablePotential and two more.
 
 			}
 
@@ -134,7 +151,7 @@ public class LogicSampling extends StochasticPropagationAlgorithm implements Pro
 
 			// WEIGHTING
 
-			// Weight sampling according to likelihood
+			// Weight sampling according to Logic Sampling
 			double weight = 1.0;
 			for (Variable variable : variablesOfEvidence) {
 				if (!sampledStateIndexes.get(variable).equals(findings.get(variable))) {
@@ -145,12 +162,13 @@ public class LogicSampling extends StochasticPropagationAlgorithm implements Pro
 			for (Potential potential : linkRestrictions) {
 				weight *= potential.getProbability(sampledStateIndexes);
 			}
-			// WEIGHT SET
 
+			// If activated, store the weight
 			if (storeSamples) {
+				super.stopwatch.pause();
 				sampleStorage[i][variableNumber] = weight;
+				super.stopwatch.on();
 			}
-			// WEIGHT TAKEN INTO ACCOUNT
 
 			// Run through variables of interest.
 			for (int j = 0; j < variablesOfInterest.size(); j++) {
@@ -173,16 +191,24 @@ public class LogicSampling extends StochasticPropagationAlgorithm implements Pro
 
 
 		if (accumulatedWeight == 0) {
+			// TODO Convert in a warning for the user
 			throw new IncompatibleEvidenceException("All samples have been weighted as 0.");
 		}
 
 
-		setSampleStorage(sampleStorage);
+		setSampleStorage(sampleStorage); // TODO Maybe using super. directly is better to avoid getter/setter
 		setAccumulatedWeight(accumulatedWeight);
 		setPositiveSampleCount(positiveSampleCount);
 		return accumulatedProbabilities;
 	}
 
+	/**
+	 * Variables to sample are that of interest for Logic Sampling algorithm.
+	 *
+	 * @param variablesOfInterest
+	 * @param evidence The findings.
+	 * @return the variables that must be sampled.
+	 */
     protected List<Variable> getVariablesToSample(List<Variable> variablesOfInterest, EvidenceCase evidence) {
         return variablesOfInterest;
     }

@@ -32,24 +32,22 @@ import org.openmarkov.core.model.network.type.TuningNetworkType;
 import java.util.*;
 
 /**
- * Likelihood weighting algorithm for bayesian networks.
+ * Likelihood Weighting algorithm for bayesian networks.
  *
  * @author ibermejo
  * @author fjdiez
- * @version 1.0
+ * @author iagoparis
+ * @version 1.1
  */
 
 
 @InferenceAnnotation(name = "LikelihoodWeighting")
-
-
-
 public class LikelihoodWeighting extends StochasticPropagationAlgorithm implements Propagation {
 
 	private double accumulatedWeight;
     private int positiveSampleCount;
 
-
+	// Constructor
     public LikelihoodWeighting(ProbNet probNet) throws NotEvaluableNetworkException {
         super(probNet);
         this.name = "LikelihoodWeighting";
@@ -57,6 +55,23 @@ public class LikelihoodWeighting extends StochasticPropagationAlgorithm implemen
     }
 
 
+	/**
+	 * Samples and weights those samples using Likelihood Weighting algorithm (by conditional probabilities of evidence
+	 * findings). Storage may be activated for printing purposes.
+	 *
+	 * @param variablesOfInterest The variables that the algorithm takes into account (usually means everyone).
+	 * @param evidence The findings.
+	 * @param potentialsToSample The potentials of the variables that will be sampled.
+	 * @param linkRestrictions
+	 * @param storeSamples If the samples should be stored or not (for printing purposes).
+	 * @return The sampled probabilities computed for every variable
+	 *
+	 * @throws IncompatibleEvidenceException if all the samples are weighted as 0. It could mean that the evidence case
+	 * is very specific.
+	 *
+	 * If samples are stored, they will be in the variable sampleStorage of the parent class
+	 * StochasticPropagationAlgorithm
+	 */
 	@Override
 	protected ArrayList<double[]> sampleAndWeigh(List<Variable> variablesOfInterest, EvidenceCase evidence,
 												 List<Potential> potentialsToSample, List<Potential> linkRestrictions,
@@ -81,7 +96,7 @@ public class LikelihoodWeighting extends StochasticPropagationAlgorithm implemen
 		// SAMPLE
 		List<Variable> variablesOfEvidence = evidence.getVariables();
 
-		/// LikelihoodWeighting-specific.
+		/// LikelihoodWeighting-specific: extract potentials to compute weight later
 		List<Potential> potentialsOfEvidence = new ArrayList<Potential>();
 
 		for (Variable variable : variablesOfEvidence) {
@@ -93,7 +108,7 @@ public class LikelihoodWeighting extends StochasticPropagationAlgorithm implemen
 			}
 		}
 
-/*	No used anywhere
+/*	Not used anywhere
 
 	/// Parent index list of evidence potentials
 		List<int[]> parentIndexes = new ArrayList<int[]>();
@@ -124,23 +139,27 @@ public class LikelihoodWeighting extends StochasticPropagationAlgorithm implemen
 
 		int numberOfVariablesSampled = getVariablesToSample(variablesOfInterest, evidence).size();
 
-		// One extra to store the weight
+		// Storage of samples. One extra to store the weight
 		double[][] sampleStorage = new double[getSampleSize()][numberOfVariablesSampled + 1]; // Sample storage
 
 		for (int i = 0; i < getSampleSize(); i++) {
 
-			// This loop is difficult to read in order to improve efficiency
 
-			int variableNumber = 0; // Counter of variable position in
+			int variableNumber = 0; // Counter of variable position
 			for (Potential potential : potentialsToSample) { // Iteration without index to avoid conversion of List to ArrayList
 
 				int sample = potential.sampleConditionedVariable(randomGenerator, sampledStateIndexes);
 				sampledStateIndexes
 						.put(potential.getVariable(0), sample);
 
+				// If activated, store sample
 				if (storeSamples) {
+					// pause the stopwatch
+					super.stopwatch.pause();
 					sampleStorage[i][variableNumber] = sample;
 					variableNumber++;
+					// restart it
+					super.stopwatch.on();
 				}
 
 				/// The function potential sample is only implemented for tablePotential and two more.
@@ -164,7 +183,7 @@ public class LikelihoodWeighting extends StochasticPropagationAlgorithm implemen
 
 			// WEIGHTING
 
-			// Weight sampling according to likelihood
+			// Weight sampling according to Likelihood Weighting
 			double weight = 1.0;
 			for (Potential potential : potentialsOfEvidence) {
 				// [Íñigo] Ignore potentials that belong to parentless nodes as they are constant across samples
@@ -179,18 +198,17 @@ public class LikelihoodWeighting extends StochasticPropagationAlgorithm implemen
 			for (Potential potential : linkRestrictions) {
 				weight *= potential.getProbability(sampledStateIndexes);
 			}
-			// WEIGHT SET
 
+			// If activated, store weight
 			if (storeSamples) {
+				super.stopwatch.pause();
 				sampleStorage[i][variableNumber] = weight;
+				super.stopwatch.on();
 			}
-
-			// WEIGHT APPLICATION
 
 
 			// Run through variables of interest.
 			for (int j = 0; j < variablesOfInterest.size(); j++) {
-				// Maybe a cases would be nice. If variable of interest non-utility
 				if (accumulatedProbabilities.get(j).length > 1) {
 					// Add weight to the state obtained in this sample
 					accumulatedProbabilities.get(j)[sampledStateIndexes.get(variablesOfInterest.get(j))] += weight;
@@ -207,6 +225,7 @@ public class LikelihoodWeighting extends StochasticPropagationAlgorithm implemen
 
 		}
 		if (accumulatedWeight == 0) {
+			// TODO Convert in a warning for the user
 			throw new IncompatibleEvidenceException("All samples have been weighted as 0.");
 		}
 
@@ -216,7 +235,13 @@ public class LikelihoodWeighting extends StochasticPropagationAlgorithm implemen
 		return accumulatedProbabilities;
 	}
 
-
+	/**
+	 * Variables to sample are that of interest except evidence ones for Likelihood Weighting algorithm.
+	 *
+	 * @param variablesOfInterest
+	 * @param evidence The findings.
+	 * @return the variables that must be sampled.
+	 */
 	@Override
 	protected List<Variable> getVariablesToSample(List<Variable> variablesOfInterest, EvidenceCase evidence) {
 		List<Variable> variablesToSample = new ArrayList<Variable>();

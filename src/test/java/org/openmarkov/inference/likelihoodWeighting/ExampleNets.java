@@ -21,9 +21,24 @@ import org.openmarkov.core.model.network.type.BayesianNetworkType;
 import java.util.ArrayList;
 import java.util.Arrays;
 
-class ExampleNets {
-	public static ArrayList<Variable> variables;
+/**
+ * Example nets for JUnit testing purposes.
+ *
+ * @author ibermejo
+ * @author fjdiez
+ * @author iagoparis
+ * @version 1.1
+ */
 
+class ExampleNets {
+
+	public static ArrayList<Variable> variables; // An auxiliary variables list
+
+	/**
+	 * A one node bayesian net, meant for testing sampling alone.
+	 *
+	 * @return itself as a ProbNet
+	 */
 	public static ProbNet oneNet() {
 		ProbNet one = new ProbNet();
 		one.setName("One node net");
@@ -38,6 +53,11 @@ class ExampleNets {
 		return one;
 	}
 
+	/**
+	 * A linked two node bayesian net.
+	 *
+	 * @return itself as a ProbNet
+	 */
 	public static ProbNet twoNet() throws NodeNotFoundException {
 		// Net construction.
 		ProbNet two = new ProbNet();
@@ -65,6 +85,13 @@ class ExampleNets {
 		return two;
 	}
 
+	/**
+	 * A linked five node bayesian net:
+	 * 5 nodes
+	 * 5 links
+	 *
+	 * @return itself as a ProbNet
+	 */
 	public static ProbNet bigNet() throws NodeNotFoundException {
 		ProbNet testNet = new ProbNet();
 		testNet.setName("Five node net");
@@ -79,6 +106,7 @@ class ExampleNets {
 			testNet.addNode(variable, NodeType.CHANCE);
 		}
 
+		//Links
 		testNet.addLink(testNet.getNode("A"), testNet.getNode("B"), true);
 		testNet.addLink(testNet.getNode("A"), testNet.getNode("C"), true);
 		testNet.addLink(testNet.getNode("B"), testNet.getNode("D"), true);
@@ -99,14 +127,15 @@ class ExampleNets {
 		testNet.addPotential(acPotential);
 		// B, C -> D
 		TablePotential bcdPotential = new TablePotential(PotentialRole.CONDITIONAL_PROBABILITY, variables.get(3),
-				variables.get(2), variables.get(1)); // Variable of the node, variable of second father
-		// variable of first father (the highest in OpenMarkov table). It goes backwards and you have to fill
-		// OpenMarkov tables backwards too.
+				variables.get(2), variables.get(1)); // The order of the variables as arguments is:
+		// variable of the node,
+		// variable of second father and
+		// variable of first father (the highest by default in OpenMarkov table).
+		// It goes backwards and if you fill an OpenMarkov table through the numbers in the code, you also have to do
+		// it backwards.
 
-		// In a tree they would be b<c<d. < symbolizes branching direction
-		// States (b,c,d) -> 	+b+c+d, +b+c-d, +b-c+d, +b-c-d
-		//						-b+c+d, -b+c-d, -b-c+d, -b-c-d
-		// All this comments are to understand the order of the nest values
+		// As an example, the states assigned to the bcd potential are in the following order:
+		// States (b,c,d) -> 	+b+c+d, +b+c-d, +b-c+d, +b-c-d, -b+c+d, -b+c-d, -b-c+d, -b-c-d
 		bcdPotential.values = new double[] { 0.1, 0.9, 0.01, 0.99, 0.7, 0.3, 0.6, 0.4 };
 		testNet.addPotential(bcdPotential);
 		// C -> E
@@ -116,6 +145,14 @@ class ExampleNets {
 		testNet.addPotential(cePotential);
 		return testNet;
 	}
+
+	/**
+	 * Bayesian net about diseases and Asia:
+	 * 8 nodes
+	 * 8 links
+	 *
+	 * @return itself as a ProbNet
+	 */
 	public static ProbNet buildBN_asia_java() {
 		ProbNet probNet = new ProbNet(BayesianNetworkType.getUniqueInstance());
 		probNet.setName("Asia diseases net");
@@ -193,6 +230,7 @@ class ExampleNets {
 		potTuberculosisOrCancer.values = new double[] { 1, 0, 0, 1, 0, 1, 0, 1 };
 		nodeTuberculosisOrCancer.setPotential(potTuberculosisOrCancer);
 
+		// [ibermejo or fjdiez]
 		// Link restrictions and revealing states
 		// Always observed nodes
 

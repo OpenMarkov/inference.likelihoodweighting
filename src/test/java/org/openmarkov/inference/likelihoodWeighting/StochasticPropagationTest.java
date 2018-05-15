@@ -40,13 +40,13 @@ import static org.junit.Assert.assertEquals;
 /**
  * Tests for LikelihoodWeighting and LogicalSamplingClass. Detailed explanations in each test header.
  */
-public class StochasticPropagationAlgorithmTest {
+public class StochasticPropagationTest {
 
 	private ProbNet defaultNet; // A default net
 	private double maxError; // Maximum error allowed when comparing to exact result
-	private int SAMPLE_SIZE = 100000; // A default sample size
+	private int SAMPLE_SIZE = 10000; // A default sample size
 
-    private StochasticPropagationAlgorithm algorithm; // A place to put the algorithm instance that tests need
+    private StochasticPropagation algorithm; // A place to put the algorithm instance that tests need
 	public enum AlgorithmName {LIKELIHOOD_WEIGHTING, LOGIC_SAMPLING}; // Possible algorithms
 	private AlgorithmName defaultAlgorithm; // The default algorithm. Change it in @Before.
 
@@ -64,7 +64,7 @@ public class StochasticPropagationAlgorithmTest {
 
 		// CHOOSE YOUR ALGORITHM:
 		defaultAlgorithm = AlgorithmName.LIKELIHOOD_WEIGHTING;
-		defaultAlgorithm = AlgorithmName.LOGIC_SAMPLING;
+		// defaultAlgorithm = AlgorithmName.LOGIC_SAMPLING;
 	}
 
 	/**
@@ -77,7 +77,7 @@ public class StochasticPropagationAlgorithmTest {
 	 *
 	 * @throws NotEvaluableNetworkException when the algorithm is incompatible with the net.
 	 */
-    public StochasticPropagationAlgorithm returnChosenAlgorithm(ProbNet net, AlgorithmName name) throws NotEvaluableNetworkException {
+    public StochasticPropagation returnChosenAlgorithm(ProbNet net, AlgorithmName name) throws NotEvaluableNetworkException {
 	    switch (name) {
             case LIKELIHOOD_WEIGHTING:
                 return new LikelihoodWeighting(net);
@@ -161,8 +161,6 @@ public class StochasticPropagationAlgorithmTest {
             algorithm.setSampleSize(SAMPLE_SIZE);
             HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
 			printResults(results);
-			System.out.println(results.get(variables.get(0)).getValues());
-			System.out.println(results.get(variables.get(0)).getValues()[1]);
 		}
 
 	}
@@ -217,7 +215,7 @@ public class StochasticPropagationAlgorithmTest {
         for (EvidenceCase findings : findingCases) {
             algorithm = returnChosenAlgorithm(bigNet, defaultAlgorithm);
             algorithm.setPostResolutionEvidence(findings);
-            algorithm.setSampleSize(SAMPLE_SIZE);
+            algorithm.setSampleSize(1000000);
             HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
             printResults(results);
         }
@@ -457,9 +455,7 @@ public class StochasticPropagationAlgorithmTest {
 		// Printing
 		System.out.println(algorithm.getVariablesToSample());
 		matrixPrettyPrint(algorithm.getSampleStorage());
-		// WriteToXlsx output = new WriteToXlsx(algorithm);
-		// Can I omit the asignation, since the constructor already
-		// prints to xlsx?
+		new WriteToXlsx(algorithm);
 	}
 
 	/**

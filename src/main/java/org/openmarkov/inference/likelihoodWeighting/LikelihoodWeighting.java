@@ -7,27 +7,13 @@
 package org.openmarkov.inference.likelihoodWeighting;
 
 import org.openmarkov.core.exception.*;
-import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.inference.tasks.Propagation;
-import org.openmarkov.core.model.graph.Link;
 import org.openmarkov.core.model.network.EvidenceCase;
-import org.openmarkov.core.model.network.Finding;
-import org.openmarkov.core.model.network.Node;
-import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.modelUncertainty.XORShiftRandom;
 import org.openmarkov.core.model.network.potential.Potential;
-import org.openmarkov.core.model.network.potential.PotentialRole;
-import org.openmarkov.core.model.network.potential.StrategyTree;
-import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.core.model.network.type.BayesianNetworkType;
-import org.openmarkov.core.model.network.type.NetworkType;
-import org.openmarkov.core.model.network.type.TuningNetworkType;
 
 import java.util.*;
 
@@ -42,7 +28,7 @@ import java.util.*;
 
 
 @InferenceAnnotation(name = "LikelihoodWeighting")
-public class LikelihoodWeighting extends StochasticPropagationAlgorithm implements Propagation {
+public class LikelihoodWeighting extends StochasticPropagation implements Propagation {
 
 	private double accumulatedWeight;
     private int positiveSampleCount;
@@ -70,7 +56,7 @@ public class LikelihoodWeighting extends StochasticPropagationAlgorithm implemen
 	 * is very specific.
 	 *
 	 * If samples are stored, they will be in the variable sampleStorage of the parent class
-	 * StochasticPropagationAlgorithm
+	 * StochasticPropagation
 	 */
 	@Override
 	protected ArrayList<double[]> sampleAndWeigh(List<Variable> variablesOfInterest, EvidenceCase evidence,

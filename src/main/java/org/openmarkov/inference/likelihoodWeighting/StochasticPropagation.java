@@ -41,7 +41,7 @@ import java.util.*;
  * @version 1.0
  */
 
-public abstract class StochasticPropagationAlgorithm extends InferenceAlgorithm implements Propagation {
+public abstract class StochasticPropagation extends InferenceAlgorithm implements Propagation {
 
     // ATTRIBUTES
 
@@ -78,7 +78,7 @@ public abstract class StochasticPropagationAlgorithm extends InferenceAlgorithm 
 
     // CONSTRUCTOR
 
-    public StochasticPropagationAlgorithm(ProbNet probNet) throws NotEvaluableNetworkException {
+    public StochasticPropagation(ProbNet probNet) throws NotEvaluableNetworkException {
         super(probNet);
         netName = probNet.getName();
         postResolutionEvidence = new EvidenceCase();
@@ -218,12 +218,11 @@ public abstract class StochasticPropagationAlgorithm extends InferenceAlgorithm 
      *
      * @return a HashMap with a potential asociated to each variable
      * @throws IncompatibleEvidenceException
-     * @throws UnexpectedInferenceException
-     * @throws NotEvaluableNetworkException
      */
     @Override
     public HashMap<Variable, TablePotential> getPosteriorValues() throws IncompatibleEvidenceException,
-            UnexpectedInferenceException, NotEvaluableNetworkException {
+            UnexpectedInferenceException
+             {
         List<Variable> variablesOfInterest = probNet.getVariables();
         return getPosteriorValues(variablesOfInterest);
     }
@@ -234,12 +233,9 @@ public abstract class StochasticPropagationAlgorithm extends InferenceAlgorithm 
      *
      * @return a HashMap with a potential asociated to each variable
      * @throws IncompatibleEvidenceException
-     * @throws UnexpectedInferenceException
-     * @throws NotEvaluableNetworkException
      */
     public HashMap<Variable, TablePotential> getPosteriorValues(List<Variable> variablesOfInterest)
-            throws IncompatibleEvidenceException, UnexpectedInferenceException,
-                   NotEvaluableNetworkException {
+            throws IncompatibleEvidenceException, UnexpectedInferenceException {
 
         // Begin the time measure
         stopwatch.on();

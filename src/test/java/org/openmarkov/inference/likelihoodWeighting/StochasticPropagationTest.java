@@ -173,13 +173,12 @@ public class StochasticPropagationTest {
 	 *
 	 * @throws NotEvaluableNetworkException when the algorithm is incompatible with the net.
 	 * @throws IncompatibleEvidenceException when evidence can't be propagated by the algorithm.
-	 * @throws UnexpectedInferenceException
 	 * @throws NodeNotFoundException
 	 * @throws InvalidStateException when the state from the evidence is wrong.
 	 */
 	@Test
 	public void testBigNet() throws NotEvaluableNetworkException, IncompatibleEvidenceException,
-			UnexpectedInferenceException, NodeNotFoundException, InvalidStateException {
+			NodeNotFoundException, InvalidStateException {
 
 		// Net creation
 		ProbNet bigNet = ExampleNets.bigNet();
@@ -353,152 +352,37 @@ public class StochasticPropagationTest {
 
 	}
 
+	private void printResults(HashMap<Variable,TablePotential> results) {
 
-	/**
-	 * Head of the storage and output test.
-	 * It allows to choose the net and the algorithm.
-	 * Read the details in testStorage() below.
-	 *
-	 * @throws NodeNotFoundException
-	 * @throws NotEvaluableNetworkException when the algorithm is incompatible with the net.
-	 * @throws IncompatibleEvidenceException when evidence can't be propagated by the algorithm.
-	 * @throws UnexpectedInferenceException
-	 * @throws InvalidStateException when the state from the evidence is wrong.
-	 */
-	@Test
-	public void testStorage() throws NodeNotFoundException, InvalidStateException, IncompatibleEvidenceException,
-			NotEvaluableNetworkException, UnexpectedInferenceException {
-
-		testStorage(ExampleNets.buildBN_asia_java(),AlgorithmName.LIKELIHOOD_WEIGHTING,2);
-
-	}
-
-	/**
-	 * testStorage() is the body of the program. It tests the sampling save and output as Excel functions.
-	 * It will print the variables sampled.
-	 * Then a matrix with the samples and a weight in the extra column
-	 * Finally it will output in an Excel file (using WriteToXlsx class) those results.
-	 *
-	 * @param net is the net suffering the algorithm.
-	 * @param AlgorithmName is what it says.
-	 * @throws NotEvaluableNetworkException when the algorithm is incompatible with the net.
-	 * @throws IncompatibleEvidenceException when evidence can't be propagated by the algorithm.
-	 * @throws UnexpectedInferenceException
-	 * @throws InvalidStateException when the state from the evidence is wrong.
-	 */
-	public void testStorage(ProbNet net, AlgorithmName AlgorithmName,int numberOfFindings)
-			throws 	InvalidStateException, IncompatibleEvidenceException, NotEvaluableNetworkException,
-			UnexpectedInferenceException {
-
-		// Test if the number of findings is implemented
-		if (numberOfFindings < 0 || numberOfFindings > 3) {
-			System.out.println("The number of findings that you want to test is not implemented." +
-					" Try a number from 0 to 3.");
-			return;
-		}
-		// Get the variable list to add findings
-		List<Variable> variables = net.getVariables();
-
-		EvidenceCase evidenceCase;
-
-		switch (numberOfFindings) {
-
-			// No findings
-			default:
-				evidenceCase = new EvidenceCase();
-				break;
-
-			// One finding: A = A1
-			case 1:
-				evidenceCase = new EvidenceCase();
-				evidenceCase.addFinding(new Finding(variables.get(0), 1));
-				break;
-
-			// Two findings: C = C0, D = D0
-			case 2:
-				if (net.getNumNodes() < 5) {
-					System.out.println("This net doesn't have enough nodes for this many evidence. Try" +
-							" \"ExampleNets.buildBN_asia_java()\"" +
-							" or \"ExampleNets.bigNet()\" when passing the net to testStorage().");
-				}
-				evidenceCase = new EvidenceCase();
-				evidenceCase.addFinding(new Finding(variables.get(2), 0));
-				evidenceCase.addFinding(new Finding(variables.get(3), 0));
-				break;
-
-			// Three findings: B = B1, C = C1, E = E0
-			case 3:
-				if (net.getNumNodes() < 5) {
-					System.out.println("This net doesn't have enough nodes for this many evidence. Try" +
-							" \"ExampleNets.buildBN_asia_java()\"" +
-							" or \"ExampleNets.bigNet()\" when passing the net to testStorage().");
-				}
-				evidenceCase = new EvidenceCase();
-				evidenceCase.addFinding(new Finding(variables.get(1), 1));
-				evidenceCase.addFinding(new Finding(variables.get(2), 1));
-				evidenceCase.addFinding(new Finding(variables.get(4), 0));
-				break;
+		// Nested class to compare variable's names and order them
+		class VariableNameOrder implements Comparator<Variable> {
+			public int compare(Variable v1, Variable v2) {
+				String s1 = v1.toString().toLowerCase(); // Convert to lower case.
+				String s2 = v2.toString().toLowerCase();
+				return s1.compareTo(s2); // Compare lower-case Strings.
+			}
 		}
 
-		// Propagation
-		algorithm = returnChosenAlgorithm(net, AlgorithmName);
-		algorithm.setPostResolutionEvidence(evidenceCase);
-
-		// Use a small sample (because it will be printed) and activate the storing
-		algorithm.setSampleSize(100);
-		algorithm.setStoreSamples(true);
-
-		HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
-		printResults(results);
-
+		// Ordering
+		TreeMap<Variable, TablePotential> orderedLwInferenceResult =
+				new TreeMap<Variable, TablePotential>(new VariableNameOrder());
+		orderedLwInferenceResult.putAll(results);
 
 		// Printing
-		System.out.println(algorithm.getVariablesToSample());
-		matrixPrettyPrint(algorithm.getSampleStorage());
-		new WriteToXlsx(algorithm);
-	}
+		for (Map.Entry<Variable, TablePotential> node : orderedLwInferenceResult.entrySet()) {
 
-	/**
-	 * Auxiliary method that prints the results of an algorithm to standard output
-	 *
-	 * @param results The variable-potential table that a stochastic algorithm returns.
-	 */
-    private void printResults(HashMap<Variable,TablePotential> results) {
+			String key = node.getKey().toString();
+			String value = node.getValue().toString();
+			System.out.println(key + " " + value);
 
-        // Nested class to compare variable's names and order them
-        class VariableNameOrder implements Comparator<Variable> {
-            public int compare(Variable v1, Variable v2) {
-                String s1 = v1.toString().toLowerCase(); // Convert to lower case.
-                String s2 = v2.toString().toLowerCase();
-                return s1.compareTo(s2); // Compare lower-case Strings.
-            }
-        }
-
-        // Ordering
-        TreeMap<Variable, TablePotential> orderedLwInferenceResult =
-                new TreeMap<Variable, TablePotential>(new VariableNameOrder());
-        orderedLwInferenceResult.putAll(results);
-
-        // Printing
-        for (Map.Entry<Variable, TablePotential> node : orderedLwInferenceResult.entrySet()) {
-
-            String key = node.getKey().toString();
-            String value = node.getValue().toString();
-            System.out.println(key + " " + value);
-
-            // If likelihoodWeighting or LogicSampling, print more data
+			// If likelihoodWeighting or LogicSampling, print more data
 
 			System.out.println(algorithm.getPositiveSampleCount());
 			System.out.println(algorithm.getPositiveSampleRatio());
 
-        }
-
-
-
-        System.out.println();
-
-
-    }
+		}
+		System.out.println();
+	}
 
 	/**
 	 * Auxiliary method that prints nicely a matrix of doubles to standard output.

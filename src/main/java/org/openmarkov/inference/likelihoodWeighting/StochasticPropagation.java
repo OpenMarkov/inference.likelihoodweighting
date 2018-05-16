@@ -44,8 +44,7 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
     private static final int DEFAULT_SAMPLE_SIZE = 10000; // Default sample size
     private int sampleSize;
 
-    public Stopwatch stopwatch;
-    private double algorithmExecutionTime = 0;
+    private double algorithmExecutionTime;
 
 
 
@@ -79,7 +78,6 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         this.variablesOfInterest = probNet.getVariables();
         this.sampleSize = DEFAULT_SAMPLE_SIZE;
         this.postResolutionEvidence = new EvidenceCase();
-        this.stopwatch = new Stopwatch();
         this.storingSamples = false;
     }
 
@@ -113,7 +111,7 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
     public HashMap<Variable, TablePotential> getPosteriorValues() throws IncompatibleEvidenceException {
 
         // Begin the time measure
-        stopwatch.on();
+        long startTime = System.nanoTime();
 
         EvidenceCase evidence = getPostResolutionEvidence();
         evidence.fuse(getPreResolutionEvidence(), true);
@@ -175,12 +173,8 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
                 // If activated, store the sample
                 if (isStoringSamples()) {
-                    // pause the stopwatch
-                    stopwatch.pause();
                     samples[i][variableNumber] = sample;
                     variableNumber++;
-                    // restart it
-                    stopwatch.on();
                 }
 
 
@@ -191,9 +185,7 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
             // If activated, store the weight
             if (isStoringSamples()) {
-                stopwatch.pause();
                 samples[i][variableNumber] = weight;
-                stopwatch.on();
             }
 
             // Run through variables of interest.
@@ -239,7 +231,8 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         }
 
         // stop the time measure
-        algorithmExecutionTime = stopwatch.off();
+        long endTime = System.nanoTime();
+        algorithmExecutionTime = ((double) (endTime - startTime))/1000000;
 
         setLastPosteriorValues(posteriorValues);
         return posteriorValues;

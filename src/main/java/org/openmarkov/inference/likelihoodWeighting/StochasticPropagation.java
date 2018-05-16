@@ -99,12 +99,15 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
 
     /**
-     * Propagates the evidence through the net using a stochastic propagation algorithm. It returns the
-     * posterior potentials and stores them in lastPosteriorValues attribute. It also stores the samples
-     * computed in the variable samples if <code>storingSamples</code> is set to <code>true</code>.
+     * Propagates the evidence through the net using a stochastic propagation algorithm. Specific functions of
+     * the algortihm are polymorphed.
+     * It returns the posterior potentials and stores them in lastPosteriorValues attribute. It also stores the samples
+     * computed in the variable <code>samples</code> if <code>storingSamples</code> is set to <code>true</code>.
+     * This method comes from PropagationTask class.
      *
      * @return a HashMap with an approximated potential computed by the algorithm for each variable.
-     * @throws IncompatibleEvidenceException When postResolutionEvidence contradicts preResolutionEvidence
+     * @throws IncompatibleEvidenceException When postResolutionEvidence contradicts preResolutionEvidence, or
+     * if all the samples are weighted as 0. It could mean that the evidence case is very specific.
      */
     @Override
     public HashMap<Variable, TablePotential> getPosteriorValues() throws IncompatibleEvidenceException {
@@ -135,10 +138,10 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         }
 
         /// Create a table of accumulated probabilities. Initialized to 0.
-        ArrayList<double[]> accumulatedProbabilities = new ArrayList<>(variablesOfInterest.size());
-        for (Variable variable : variablesOfInterest) {
-            double[] accumulatedProbability = new double[variable.getNumStates()];
-            accumulatedProbabilities.add(accumulatedProbability);
+        double[][] accumulatedProbabilities = new double[variablesOfInterest.size()][];
+        for (int indexOfVariable = 0; indexOfVariable < variablesOfInterest.size(); indexOfVariable++) {
+            double[] accumulatedProbability = new double[variablesOfInterest.get(indexOfVariable).getNumStates()];
+            accumulatedProbabilities[indexOfVariable] = accumulatedProbability;
         }
 
 
@@ -150,7 +153,7 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
         // SAMPLE
 
-        HashMap<Variable, Integer> sampledStateIndexes = new HashMap<Variable, Integer>();
+        HashMap<Variable, Integer> sampledStateIndexes = new HashMap<>();
 
         int numberOfVariablesSampled = getVariablesToSample(variablesOfInterest, evidence).size();
 
@@ -159,8 +162,11 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
         for (int i = 0; i < getSampleSize(); i++) {
 
-            int variableNumber = 0; // Counter of variable position
-            for (Potential potential : potentialsToSample) { // Iteration without index to avoid conversion of List to ArrayList
+            // sampleConditioningVariable needs the state of his parents, so if not sampled, set it through:
+            setEvidenceInPosteriorValuesIfNotSampled(sampledStateIndexes, evidence);
+
+            int variableNumber = 0;
+            for (Potential potential : potentialsToSample) {
 
                 int sample = potential.sampleConditionedVariable(randomGenerator, sampledStateIndexes);
                 sampledStateIndexes
@@ -180,7 +186,6 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
             }
 
-            setEvidenceInPosteriorValuesIfNotSampled(sampledStateIndexes, evidence);
 
             double weight = weight(sampledStateIndexes, evidence);
 
@@ -193,7 +198,7 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
             // Run through variables of interest.
             for (int j = 0; j < variablesOfInterest.size(); j++) {
-                accumulatedProbabilities.get(j)[sampledStateIndexes.get(variablesOfInterest.get(j))] += weight;
+                accumulatedProbabilities[j][sampledStateIndexes.get(variablesOfInterest.get(j))] += weight;
             }
 
             // Take the sample into account
@@ -213,20 +218,16 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
 
         for (int i = 0; i < variablesOfInterest.size(); i++) {
-            double[] accumulatedValues = accumulatedProbabilities.get(i);
-            if (accumulatedValues.length > 1) {
+            double[] accumulatedValues = accumulatedProbabilities[i];
                 // normalize
                 double sum = 0;
                 for (int j = 0; j < accumulatedValues.length; j++) {
                     sum += accumulatedValues[j];
                 }
+                // The for loop is divided because the sum must be completed prior to normalization to be possible
                 for (int j = 0; j < accumulatedValues.length; j++) {
                     accumulatedValues[j] = accumulatedValues[j] / sum;
                 }
-
-            } else {  // it is a numeric variable
-                accumulatedValues[i] = accumulatedValues[i] / accumulatedWeight;
-            }
 
             TablePotential sampledProbabilities = new TablePotential(PotentialRole.JOINT_PROBABILITY,
                     variablesOfInterest.get(i));
@@ -247,7 +248,11 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
 
     // Abstract methods that each child polymorphs
-    protected abstract void setEvidenceInPosteriorValuesIfNotSampled(HashMap<Variable, Integer> sampledStateIndexes, EvidenceCase evidence);
+
+    // If an evidence variable is not sampled, set its value to allow the sampling function (sampleConditionalVariable)
+    // to use the values of the evidence.
+    protected abstract void setEvidenceInPosteriorValuesIfNotSampled(HashMap<Variable, Integer> sampledStateIndexes,
+                                                                     EvidenceCase evidence);
 
     protected abstract double weight(HashMap<Variable, Integer> sampledStateIndexes, EvidenceCase evidence);
 

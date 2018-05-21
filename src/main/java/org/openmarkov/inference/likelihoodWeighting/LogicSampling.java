@@ -7,184 +7,81 @@
 package org.openmarkov.inference.likelihoodWeighting;
 
 import org.openmarkov.core.exception.*;
-import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.inference.tasks.Propagation;
-import org.openmarkov.core.model.graph.Link;
-import org.openmarkov.core.model.network.*;
-import org.openmarkov.core.model.network.constraint.PNConstraint;
+import org.openmarkov.core.model.network.EvidenceCase;
+import org.openmarkov.core.model.network.ProbNet;
+import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.modelUncertainty.XORShiftRandom;
 import org.openmarkov.core.model.network.potential.Potential;
-import org.openmarkov.core.model.network.potential.PotentialRole;
-import org.openmarkov.core.model.network.potential.StrategyTree;
-import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.core.model.network.type.BayesianNetworkType;
-import org.openmarkov.core.model.network.type.NetworkType;
-import org.openmarkov.core.model.network.type.TuningNetworkType;
 
 import java.util.*;
 
 /**
- * Likelihood weighting algorithm for bayesian networks.
+ * Logic Sampling algorithm for bayesian networks.
  *
  * @author ibermejo
  * @author fjdiez
+ * @author iagoparis
  * @version 1.0
  */
 
 
 @InferenceAnnotation(name = "LogicSampling")
-
-
-
-public class LogicSampling extends StochasticPropagationAlgorithm implements Propagation {
-
-
-	private double accumulatedWeight;
-	private int positiveSampleCount;
-
+public class LogicSampling extends StochasticPropagation implements Propagation {
 
 	public LogicSampling(ProbNet probNet) throws NotEvaluableNetworkException {
 		super(probNet);
-		this.name = "LogicSampling";
-		setPostResolutionEvidence(new EvidenceCase());
 	}
 
-	protected ArrayList<double[]> sampleAndWeigh(List<Variable> variablesOfInterest, EvidenceCase evidence,
-											     List<Potential> potentialsToSample, List<Potential> linkRestrictions,
-												 boolean storeSamples)
-											throws IncompatibleEvidenceException {
+	/**
+	 * In the sampled states table, if evidence variable has not been sampled, this method sets the findings instead.
+	 * Since Logic Sampling samples evidence variable, this polymorph does <b>nothing</b>.
+	 */
+	@Override
+	protected void setEvidenceInPosteriorValuesIfNotSampled(HashMap<Variable, Integer> sampledStateIndexes,
+															EvidenceCase evidence) {
+	}
 
-		/// Create a table of accumulated probabilities. Initialized to 0.
-		ArrayList<double[]> accumulatedProbabilities = new ArrayList<>(variablesOfInterest.size());
-		for (Variable variable : variablesOfInterest) {
-			/// Continuous variables have only one state.
-			double[] accumulatedProbability = new double[variable.getNumStates()];
-			accumulatedProbabilities.add(accumulatedProbability);
-		}
-
-
-		Random randomGenerator = new XORShiftRandom();
-		accumulatedWeight = 0;
-		positiveSampleCount = 0;
-
-
-		HashMap<Variable, Double> utilities = new HashMap<>();
-
-
-		// SAMPLE
+	/**
+	 * Weights the sampling case defined by {@paramref sampledStateIndexes} with the evidence {@paramref evidence}.
+	 * That is, in Logic Sampling, matching sampled evidence variable with the findings.
+	 *
+	 * @param sampledStateIndexes a list with a sampled state for each variable (stored as an index).
+	 * @param evidence the EvidenceCase that holds the findings to apply.
+	 * @return the (1-0) weight.
+	 */
+	@Override
+	protected double weight(HashMap<Variable, Integer> sampledStateIndexes, EvidenceCase evidence){
 		List<Variable> variablesOfEvidence = evidence.getVariables();
 
-		HashMap<Variable, Integer> sampledStateIndexes = new HashMap<Variable, Integer>();
-
+		// Logic sampling specific
 		HashMap<Variable, Integer> findings = new HashMap<Variable, Integer>();
 
 		/// Assign to each evidence variable the state index of its finding
 		for (Variable variable : variablesOfEvidence) {
 			findings.put(variable, evidence.getFinding(variable).getStateIndex());
-			/// sampledStateIndexes.put(variable, evidence.getFinding(variable).getNumericalValue());
-			/// Requires double (instead of int) HashMap
-
 		}
 
-		int numberOfVariablesSampled = getVariablesToSample(variablesOfInterest, evidence).size();
-
-		// One extra to store the weight
-		double[][] sampleStorage = new double[getSampleSize()][numberOfVariablesSampled + 1]; // Sample storage
-
-		for (int i = 0; i < getSampleSize(); i++) {
-
-			// This loop is difficult to read in order to improve efficiency
-
-			int variableNumber = 0; // Counter of variable position in
-			for (Potential potential : potentialsToSample) { // Iteration without index to avoid conversion of List to ArrayList
-
-				int sample = potential.sampleConditionedVariable(randomGenerator, sampledStateIndexes);
-				sampledStateIndexes
-						.put(potential.getVariable(0), sample);
-
-				if (storeSamples) {
-					sampleStorage[i][variableNumber] = sample;
-							variableNumber++;
-				}
-
-				/// The function potential sample is only implemented for tablePotential and two more.
-
+		// Weight sampling according to Logic Sampling
+		double weight = 1.0;
+		for (Variable variable : variablesOfEvidence) {
+			if (!sampledStateIndexes.get(variable).equals(findings.get(variable))) {
+				weight = 0;
 			}
-
-
-
-
-			/// Made with utility nodes in mind. Not implemented yet.
-			/*
-			for (Potential potential : potentialsToSample) {
-				/// If the potential is not of utility
-				if (potential.getPotentialRole() != PotentialRole.UTILITY) {
-					/// Create an entry (variable, sampleOfIt)
-					sampledStateIndexes
-							.put(potential.getVariable(0), potential.sampleConditionedVariable(randomGenerator, sampledStateIndexes));
-				} else {
-					/// fill utilities with (utility variable, utility value)
-					utilities.put(potential.getUtilityVariable(), potential.getUtility(sampledStateIndexes, utilities));
-				}
-			}
-			*/
-
-
-			// WEIGHTING
-
-			// Weight sampling according to likelihood
-			double weight = 1.0;
-			for (Variable variable : variablesOfEvidence) {
-				if (!sampledStateIndexes.get(variable).equals(findings.get(variable))) {
-					weight = 0;
-				}
-			}
-			// Apply link restrictions to the weight
-			for (Potential potential : linkRestrictions) {
-				weight *= potential.getProbability(sampledStateIndexes);
-			}
-			// WEIGHT SET
-
-			if (storeSamples) {
-				sampleStorage[i][variableNumber] = weight;
-			}
-			// WEIGHT TAKEN INTO ACCOUNT
-
-			// Run through variables of interest.
-			for (int j = 0; j < variablesOfInterest.size(); j++) {
-				// Maybe a cases would be nice. If variable of interest non-utility
-				if (accumulatedProbabilities.get(j).length > 1) {
-					// Add weight to the state obtained in this sample
-					accumulatedProbabilities.get(j)[sampledStateIndexes.get(variablesOfInterest.get(j))] += weight;
-				} else {
-					// Add the utility times the weight
-					accumulatedProbabilities.get(j)[0] += utilities.get(variablesOfInterest.get(j)) * weight;
-				}
-			}
-
-			// Take the sample into account
-			accumulatedWeight += weight;
-			if (weight > 0)
-				positiveSampleCount++;
-
 		}
-
-
-		if (accumulatedWeight == 0) {
-			throw new IncompatibleEvidenceException("All samples have been weighted as 0.");
-		}
-
-
-		setSampleStorage(sampleStorage);
-		setAccumulatedWeight(accumulatedWeight);
-		setPositiveSampleCount(positiveSampleCount);
-		return accumulatedProbabilities;
+		return weight;
 	}
 
-    protected List<Variable> getVariablesToSample(List<Variable> variablesOfInterest, EvidenceCase evidence) {
-        return variablesOfInterest;
-    }
+	/**
+	 * Variables to sample are that of interest for Logic Sampling algorithm.
+	 *
+	 * @param variablesOfInterest
+	 * @param evidence The findings.
+	 * @return the variables that must be sampled.
+	 */
+	protected List<Variable> getVariablesToSample(List<Variable> variablesOfInterest, EvidenceCase evidence) {
+		return variablesOfInterest;
+	}
 
 }

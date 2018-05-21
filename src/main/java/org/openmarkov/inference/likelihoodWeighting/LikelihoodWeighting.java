@@ -7,82 +7,62 @@
 package org.openmarkov.inference.likelihoodWeighting;
 
 import org.openmarkov.core.exception.*;
-import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.inference.tasks.Propagation;
-import org.openmarkov.core.model.graph.Link;
 import org.openmarkov.core.model.network.EvidenceCase;
-import org.openmarkov.core.model.network.Finding;
-import org.openmarkov.core.model.network.Node;
-import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.modelUncertainty.XORShiftRandom;
 import org.openmarkov.core.model.network.potential.Potential;
-import org.openmarkov.core.model.network.potential.PotentialRole;
-import org.openmarkov.core.model.network.potential.StrategyTree;
-import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.core.model.network.type.BayesianNetworkType;
-import org.openmarkov.core.model.network.type.NetworkType;
-import org.openmarkov.core.model.network.type.TuningNetworkType;
 
 import java.util.*;
 
 /**
- * Likelihood weighting algorithm for bayesian networks.
+ * Likelihood Weighting algorithm for bayesian networks.
  *
  * @author ibermejo
  * @author fjdiez
- * @version 1.0
+ * @author iagoparis
+ * @version 1.1
  */
 
 
 @InferenceAnnotation(name = "LikelihoodWeighting")
-
-
-
-public class LikelihoodWeighting extends StochasticPropagationAlgorithm implements Propagation {
-
-	private double accumulatedWeight;
-    private int positiveSampleCount;
-
+public class LikelihoodWeighting extends StochasticPropagation implements Propagation {
 
     public LikelihoodWeighting(ProbNet probNet) throws NotEvaluableNetworkException {
         super(probNet);
-        this.name = "LikelihoodWeighting";
-        setPostResolutionEvidence(new EvidenceCase());
     }
 
-
+	/**
+	 *  In the sampled states list, if evidence variable has not been sampled, this method sets the findings instead.
+	 *  This satisfy the method (sampleConditionalVariable) when it asks about parent nodes values (and the node
+	 *  happen to be evidence).
+	 * @param sampledStateIndexes a list with a sampled state for each variable (stored as an index).
+	 * @param evidence the EvidenceCase that holds the findings to apply.
+	 */
 	@Override
-	protected ArrayList<double[]> sampleAndWeigh(List<Variable> variablesOfInterest, EvidenceCase evidence,
-												 List<Potential> potentialsToSample, List<Potential> linkRestrictions,
-												 boolean storeSamples)
-										throws IncompatibleEvidenceException {
-
-		/// Create a table of accumulated probabilities. Initialized to 0.
-		ArrayList<double[]> accumulatedProbabilities = new ArrayList<>(variablesOfInterest.size());
-		for (Variable variable : variablesOfInterest) {
-			/// Continuous variables have only one state.
-			double[] accumulatedProbability = new double[variable.getNumStates()];
-			accumulatedProbabilities.add(accumulatedProbability);
-		}
-
-		Random randomGenerator = new XORShiftRandom();
-		accumulatedWeight = 0;
-		positiveSampleCount = 0;
-
-		HashMap<Variable, Double> utilities = new HashMap<>();
-
-
-		// SAMPLE
+	protected void setEvidenceInPosteriorValuesIfNotSampled(HashMap<Variable, Integer> sampledStateIndexes, EvidenceCase evidence) {
 		List<Variable> variablesOfEvidence = evidence.getVariables();
 
-		/// LikelihoodWeighting-specific.
-		List<Potential> potentialsOfEvidence = new ArrayList<Potential>();
+		for (Variable variable : variablesOfEvidence) {
+			sampledStateIndexes.put(variable, evidence.getFinding(variable).getStateIndex());
+		}
+	}
+
+	/**
+	 * Weights the sampling case defined by {@paramref sampledStateIndexes} with the evidence {@paramref evidence}.
+	 * That is, in Likelihood Weighting, by conditional probabilities of evidence findings.
+	 *
+	 * @param sampledStateIndexes a list with a sampled state for each variable (stored as an index).
+	 * @param evidence the EvidenceCase that holds the findings to apply.
+	 * @return the (1-0) weight.
+	 */
+	@Override
+	protected double weight(HashMap<Variable, Integer> sampledStateIndexes, EvidenceCase evidence){
+		/// LikelihoodWeighting-specific: extract potentials to compute weight later
+		List<Variable> variablesOfEvidence = evidence.getVariables();
+		List<Potential> potentialsOfEvidence = new ArrayList<>();
 
 		for (Variable variable : variablesOfEvidence) {
 			try {
@@ -93,130 +73,29 @@ public class LikelihoodWeighting extends StochasticPropagationAlgorithm implemen
 			}
 		}
 
-/*	No used anywhere
-
-	/// Parent index list of evidence potentials
-		List<int[]> parentIndexes = new ArrayList<int[]>();
 
 
-		/// This code is repeated down there in two other methods
+		// Weight sampling according to Likelihood Weighting
+		double weight = 1.0;
 		for (Potential potential : potentialsOfEvidence) {
-			int[] indexes = new int[potential.getVariables().size() - 1];
-			/// As each potential will depend from its parent variables, use them as parent "pointers"
-			for (int j = 1; j < potential.getVariables().size(); j++) {
-				/// Note that the indexes array is 0-based while the getVariable returns in 1-based fashion
-				indexes[j - 1] = variablesToSample.indexOf(potential.getVariable(j));
-			}
-			parentIndexes.add(indexes);
-		}*/
-
-
-		HashMap<Variable, Integer> sampledStateIndexes = new HashMap<Variable, Integer>();
-
-		/// Assign to each evidence variable the state index of its finding
-		/// TODO Generalize to continuous variables
-		for (Variable variable : variablesOfEvidence) {
-			sampledStateIndexes.put(variable, evidence.getFinding(variable).getStateIndex());
-			/// sampledStateIndexes.put(variable, evidence.getFinding(variable).getNumericalValue());
-			/// Requires double (no int) HashMap
-
-		}
-
-		int numberOfVariablesSampled = getVariablesToSample(variablesOfInterest, evidence).size();
-
-		// One extra to store the weight
-		double[][] sampleStorage = new double[getSampleSize()][numberOfVariablesSampled + 1]; // Sample storage
-
-		for (int i = 0; i < getSampleSize(); i++) {
-
-			// This loop is difficult to read in order to improve efficiency
-
-			int variableNumber = 0; // Counter of variable position in
-			for (Potential potential : potentialsToSample) { // Iteration without index to avoid conversion of List to ArrayList
-
-				int sample = potential.sampleConditionedVariable(randomGenerator, sampledStateIndexes);
-				sampledStateIndexes
-						.put(potential.getVariable(0), sample);
-
-				if (storeSamples) {
-					sampleStorage[i][variableNumber] = sample;
-					variableNumber++;
-				}
-
-				/// The function potential sample is only implemented for tablePotential and two more.
-
-			}
-
-			/// Made with utility nodes in mind. Not implemented yet.
-			/*
-			for (Potential potential : potentialsToSample) {
-				/// If the potential is not of utility
-				if (potential.getPotentialRole() != PotentialRole.UTILITY) {
-					/// Create an entry (variable, sampleOfIt)
-					sampledStateIndexes
-							.put(potential.getVariable(0), potential.sampleConditionedVariable(randomGenerator, sampledStateIndexes));
-				} else {
-					/// fill utilities with (utility variable, utility value)
-					utilities.put(potential.getUtilityVariable(), potential.getUtility(sampledStateIndexes, utilities));
-				}
-			}
-			*/
-
-			// WEIGHTING
-
-			// Weight sampling according to likelihood
-			double weight = 1.0;
-			for (Potential potential : potentialsOfEvidence) {
-				// [Íñigo] Ignore potentials that belong to parentless nodes as they are constant across samples
-				// I don't understand why test for getProbability == 0
-				// If it is not a parentless node or it is impossible that sample occurs (Logical weighting?)
-				// Don't enter if parentless evidence node with P(sample) != 0
-				if (potential.getVariables().size() > 1 || potential.getProbability(sampledStateIndexes) == 0) {
-					weight *= potential.getProbability(sampledStateIndexes);
-				}
-			}
-			// Apply link restrictions to the weight
-			for (Potential potential : linkRestrictions) {
+			// [Íñigo] Ignore potentials that belong to parentless nodes as they are constant across samples
+			// I don't understand why test for getProbability == 0
+			// If it is not a parentless node or it is impossible that sample occurs (Logical weighting?)
+			// Don't enter if parentless evidence node with P(sample) != 0
+			if (potential.getVariables().size() > 1 || potential.getProbability(sampledStateIndexes) == 0) {
 				weight *= potential.getProbability(sampledStateIndexes);
 			}
-			// WEIGHT SET
-
-			if (storeSamples) {
-				sampleStorage[i][variableNumber] = weight;
-			}
-
-			// WEIGHT APPLICATION
-
-
-			// Run through variables of interest.
-			for (int j = 0; j < variablesOfInterest.size(); j++) {
-				// Maybe a cases would be nice. If variable of interest non-utility
-				if (accumulatedProbabilities.get(j).length > 1) {
-					// Add weight to the state obtained in this sample
-					accumulatedProbabilities.get(j)[sampledStateIndexes.get(variablesOfInterest.get(j))] += weight;
-				} else {
-					// Add the utility times the weight
-					accumulatedProbabilities.get(j)[0] += utilities.get(variablesOfInterest.get(j)) * weight;
-				}
-			}
-
-			// Take the sample into account
-			accumulatedWeight += weight;
-			if (weight > 0)
-				positiveSampleCount++;
-
 		}
-		if (accumulatedWeight == 0) {
-			throw new IncompatibleEvidenceException("All samples have been weighted as 0.");
-		}
-
-		setSampleStorage(sampleStorage);
-		setAccumulatedWeight(accumulatedWeight);
-		setPositiveSampleCount(positiveSampleCount);
-		return accumulatedProbabilities;
+    	return weight;
 	}
 
-
+	/**
+	 * Variables to sample are that of interest except evidence ones for Likelihood Weighting algorithm.
+	 *
+	 * @param variablesOfInterest
+	 * @param evidence The findings.
+	 * @return the variables that must be sampled.
+	 */
 	@Override
 	protected List<Variable> getVariablesToSample(List<Variable> variablesOfInterest, EvidenceCase evidence) {
 		List<Variable> variablesToSample = new ArrayList<Variable>();

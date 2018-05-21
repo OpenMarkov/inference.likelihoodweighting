@@ -27,15 +27,26 @@ import static org.junit.Assert.assertEquals;
 // import org.openmarkov.inference.variableElimination.VariableElimination;
 
 /**
+ * Likelihood weighting algorithm for bayesian networks.
+ /**
+ * Likelihood weighting algorithm for bayesian networks.
+ *
+ * @author ibermejo
+ * @author fjdiez
+ * @author iagoparis
+ * @version 1.0
+ */
+
+/**
  * Tests for LikelihoodWeighting and LogicalSamplingClass. Detailed explanations in each test header.
  */
-public class StochasticPropagationAlgorithmTest {
+public class StochasticPropagationTest {
 
 	private ProbNet defaultNet; // A default net
 	private double maxError; // Maximum error allowed when comparing to exact result
-	private int SAMPLE_SIZE = 100000; // A default sample size
+	private int SAMPLE_SIZE = 10000; // A default sample size
 
-    private StochasticPropagationAlgorithm algorithm; // A place to put the algorithm instance that tests need
+    private StochasticPropagation algorithm; // A place to put the algorithm instance that tests need
 	public enum AlgorithmName {LIKELIHOOD_WEIGHTING, LOGIC_SAMPLING}; // Possible algorithms
 	private AlgorithmName defaultAlgorithm; // The default algorithm. Change it in @Before.
 
@@ -53,7 +64,7 @@ public class StochasticPropagationAlgorithmTest {
 
 		// CHOOSE YOUR ALGORITHM:
 		defaultAlgorithm = AlgorithmName.LIKELIHOOD_WEIGHTING;
-		defaultAlgorithm = AlgorithmName.LOGIC_SAMPLING;
+		// defaultAlgorithm = AlgorithmName.LOGIC_SAMPLING;
 	}
 
 	/**
@@ -66,7 +77,7 @@ public class StochasticPropagationAlgorithmTest {
 	 *
 	 * @throws NotEvaluableNetworkException when the algorithm is incompatible with the net.
 	 */
-    public StochasticPropagationAlgorithm returnChosenAlgorithm(ProbNet net, AlgorithmName name) throws NotEvaluableNetworkException {
+    public StochasticPropagation returnChosenAlgorithm(ProbNet net, AlgorithmName name) throws NotEvaluableNetworkException {
 	    switch (name) {
             case LIKELIHOOD_WEIGHTING:
                 return new LikelihoodWeighting(net);
@@ -150,8 +161,6 @@ public class StochasticPropagationAlgorithmTest {
             algorithm.setSampleSize(SAMPLE_SIZE);
             HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
 			printResults(results);
-			System.out.println(results.get(variables.get(0)).getValues());
-			System.out.println(results.get(variables.get(0)).getValues()[1]);
 		}
 
 	}
@@ -164,13 +173,12 @@ public class StochasticPropagationAlgorithmTest {
 	 *
 	 * @throws NotEvaluableNetworkException when the algorithm is incompatible with the net.
 	 * @throws IncompatibleEvidenceException when evidence can't be propagated by the algorithm.
-	 * @throws UnexpectedInferenceException
 	 * @throws NodeNotFoundException
 	 * @throws InvalidStateException when the state from the evidence is wrong.
 	 */
 	@Test
 	public void testBigNet() throws NotEvaluableNetworkException, IncompatibleEvidenceException,
-			UnexpectedInferenceException, NodeNotFoundException, InvalidStateException {
+			NodeNotFoundException, InvalidStateException {
 
 		// Net creation
 		ProbNet bigNet = ExampleNets.bigNet();
@@ -206,7 +214,7 @@ public class StochasticPropagationAlgorithmTest {
         for (EvidenceCase findings : findingCases) {
             algorithm = returnChosenAlgorithm(bigNet, defaultAlgorithm);
             algorithm.setPostResolutionEvidence(findings);
-            algorithm.setSampleSize(SAMPLE_SIZE);
+            algorithm.setSampleSize(1000000);
             HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
             printResults(results);
         }
@@ -344,149 +352,43 @@ public class StochasticPropagationAlgorithmTest {
 
 	}
 
+	private void printResults(HashMap<Variable,TablePotential> results) {
 
-	/**
-	 * Head of the storage and output test.
-	 * It allows to choose the net and the algorithm.
-	 * Read the details in testStorage() below.
-	 *
-	 * @throws NodeNotFoundException
-	 * @throws NotEvaluableNetworkException when the algorithm is incompatible with the net.
-	 * @throws IncompatibleEvidenceException when evidence can't be propagated by the algorithm.
-	 * @throws UnexpectedInferenceException
-	 * @throws InvalidStateException when the state from the evidence is wrong.
-	 */
-//	@Test
-//	public void testStorage() throws NodeNotFoundException, InvalidStateException, IncompatibleEvidenceException,
-//			NotEvaluableNetworkException, UnexpectedInferenceException {
-//
-//		testStorage(ExampleNets.buildBN_asia_java(),defaultAlgorithm,2);
-//
-//	}
-//
-//	/**
-//	 * testStorage() is the body of the program. It tests the sampling save and output as Excel functions.
-//	 * It will print the variables sampled.
-//	 * Then a matrix with the samples and a weight in the extra column
-//	 * Finally it will output in an Excel file (using ExcelWriter class) those results.
-//	 *
-//	 * @param net is the net suffering the algorithm.
-//	 * @param AlgorithmName is what it says.
-//	 * @throws NotEvaluableNetworkException when the algorithm is incompatible with the net.
-//	 * @throws IncompatibleEvidenceException when evidence can't be propagated by the algorithm.
-//	 * @throws UnexpectedInferenceException
-//	 * @throws InvalidStateException when the state from the evidence is wrong.
-//	 */
-//	public void testStorage(ProbNet net, AlgorithmName AlgorithmName,int numberOfFindings)
-//			throws 	InvalidStateException, IncompatibleEvidenceException, NotEvaluableNetworkException,
-//			UnexpectedInferenceException {
-//
-//		// Test if the number of findings is implemented
-//		if (numberOfFindings < 0 || numberOfFindings > 3) {
-//			System.out.println("The number of findings that you want to test is not implemented." +
-//					" Try a number from 0 to 3.");
-//			return;
-//		}
-//		// Get the variable list to add findings
-//		List<Variable> variables = net.getVariables();
-//
-//		EvidenceCase evidenceCase;
-//
-//		switch (numberOfFindings) {
-//
-//			// No findings
-//			default:
-//				evidenceCase = new EvidenceCase();
-//				break;
-//
-//			// One finding: A = A1
-//			case 1:
-//				evidenceCase = new EvidenceCase();
-//				evidenceCase.addFinding(new Finding(variables.get(0), 1));
-//				break;
-//
-//			// Two findings: C = C0, D = D0
-//			case 2:
-//				if (net.getNumNodes() < 5) {
-//					System.out.println("This net doesn't have enough nodes for this many evidence. Try" +
-//							" \"ExampleNets.buildBN_asia_java()\"" +
-//							" or \"ExampleNets.bigNet()\" when passing the net to testStorage().");
-//				}
-//				evidenceCase = new EvidenceCase();
-//				evidenceCase.addFinding(new Finding(variables.get(2), 0));
-//				evidenceCase.addFinding(new Finding(variables.get(3), 0));
-//				break;
-//
-//			// Three findings: B = B1, C = C1, E = E0
-//			case 3:
-//				if (net.getNumNodes() < 5) {
-//					System.out.println("This net doesn't have enough nodes for this many evidence. Try" +
-//							" \"ExampleNets.buildBN_asia_java()\"" +
-//							" or \"ExampleNets.bigNet()\" when passing the net to testStorage().");
-//				}
-//				evidenceCase = new EvidenceCase();
-//				evidenceCase.addFinding(new Finding(variables.get(1), 1));
-//				evidenceCase.addFinding(new Finding(variables.get(2), 1));
-//				evidenceCase.addFinding(new Finding(variables.get(4), 0));
-//				break;
-//		}
-//
-//		// Propagation
-//		algorithm = returnChosenAlgorithm(net, AlgorithmName);
-//		algorithm.setPostResolutionEvidence(evidenceCase);
-//
-//		// Use a small sample (because it will be printed) and activate the storing
-//		algorithm.setSampleSize(100);
-//		algorithm.setStoreSamples(true);
-//
-//		HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
-//		printResults(results);
-//
-//
-//		// Printing
-//		System.out.println(algorithm.getVariablesToSample());
-//		matrixPrettyPrint(algorithm.getSampleStorage());
-//		ExcelWriter.write(algorithm);
-//	}
+		// Nested class to compare variable's names and order them
+		class VariableNameOrder implements Comparator<Variable> {
+			public int compare(Variable v1, Variable v2) {
+				String s1 = v1.toString().toLowerCase(); // Convert to lower case.
+				String s2 = v2.toString().toLowerCase();
+				return s1.compareTo(s2); // Compare lower-case Strings.
+			}
+		}
 
+		// Ordering
+		TreeMap<Variable, TablePotential> orderedLwInferenceResult =
+				new TreeMap<Variable, TablePotential>(new VariableNameOrder());
+		orderedLwInferenceResult.putAll(results);
 
-    private void printResults(HashMap<Variable,TablePotential> results) {
+		// Printing
+		for (Map.Entry<Variable, TablePotential> node : orderedLwInferenceResult.entrySet()) {
 
-        // Nested class to compare variable's names and order them
-        class VariableNameOrder implements Comparator<Variable> {
-            public int compare(Variable v1, Variable v2) {
-                String s1 = v1.toString().toLowerCase(); // Convert to lower case.
-                String s2 = v2.toString().toLowerCase();
-                return s1.compareTo(s2); // Compare lower-case Strings.
-            }
-        }
+			String key = node.getKey().toString();
+			String value = node.getValue().toString();
+			System.out.println(key + " " + value);
 
-        // Ordering
-        TreeMap<Variable, TablePotential> orderedLwInferenceResult =
-                new TreeMap<Variable, TablePotential>(new VariableNameOrder());
-        orderedLwInferenceResult.putAll(results);
-
-        // Printing
-        for (Map.Entry<Variable, TablePotential> node : orderedLwInferenceResult.entrySet()) {
-
-            String key = node.getKey().toString();
-            String value = node.getValue().toString();
-            System.out.println(key + " " + value);
-
-            // If likelihoodWeighting or LogicSampling, print more data
+			// If likelihoodWeighting or LogicSampling, print more data
 
 			System.out.println(algorithm.getPositiveSampleCount());
 			System.out.println(algorithm.getPositiveSampleRatio());
 
-        }
+		}
+		System.out.println();
+	}
 
-
-
-        System.out.println();
-
-
-    }
-
+	/**
+	 * Auxiliary method that prints nicely a matrix of doubles to standard output.
+	 *
+	 * @param matrix A double[][] array.
+	 */
 	public static void matrixPrettyPrint(double[][] matrix) {
 		int rows, columns; // size of the matrix in column and rows
 		rows = matrix.length;
@@ -508,6 +410,11 @@ public class StochasticPropagationAlgorithmTest {
 		System.out.println();
 	} // end matrixPrettyPrint
 
+	/**
+	 * Tests if topological sorting is working.
+	 *
+	 * @throws Exception
+	 */
 	@Test
 	public void testTopologicalSorting() throws Exception {
 		algorithm = returnChosenAlgorithm(defaultNet, defaultAlgorithm);
@@ -521,17 +428,6 @@ public class StochasticPropagationAlgorithmTest {
 		Assert.assertEquals(sortedVariables.get(0), defaultNet.getVariable("C"));
 		Assert.assertEquals(sortedVariables.get(1), defaultNet.getVariable("B"));
 		Assert.assertEquals(sortedVariables.get(2), defaultNet.getVariable("D"));
-	}
-
-	@Test public void testSampling() throws Exception {
-		algorithm = returnChosenAlgorithm(defaultNet, defaultAlgorithm);
-		List<Finding> findings = new ArrayList<Finding>();
-		List<Variable> variables = defaultNet.getVariables();
-		// Evidence: B = B1
-		findings.add(new Finding(variables.get(1), 1));
-		EvidenceCase evidence = new EvidenceCase(findings);
-		algorithm.setPostResolutionEvidence(evidence);
-		HashMap<Variable, TablePotential> lwInferenceResult = algorithm.getPosteriorValues();
 	}
 
 

@@ -9,11 +9,7 @@ package org.openmarkov.inference.likelihoodWeighting;
 import org.openmarkov.core.exception.*;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.tasks.Propagation;
-import org.openmarkov.core.model.graph.Link;
 import org.openmarkov.core.model.network.EvidenceCase;
-import org.openmarkov.core.model.network.Finding;
-import org.openmarkov.core.model.network.Node;
-import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.Variable;
@@ -21,12 +17,9 @@ import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.modelUncertainty.XORShiftRandom;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
-import org.openmarkov.core.model.network.potential.StrategyTree;
 import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.type.BayesianNetworkType;
 import org.openmarkov.core.model.network.type.NetworkType;
-import org.openmarkov.core.model.network.type.TuningNetworkType;
 
 import java.util.*;
 
@@ -44,34 +37,21 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
     private static final int DEFAULT_SAMPLE_SIZE = 10000; // Default sample size
     private int sampleSize;
 
-    private double algorithmExecutionTime;
-
-
-
+    private EvidenceCase postResolutionEvidence;
     private List<Variable> variablesOfInterest;
     private List<Variable> variablesToSample;
 
-    /**
-     * Should the algorithm store samples (e. g. for printing purposes).
-     */
+    // whether the algorithm stores the samples
     private boolean storingSamples;
+    // samples (if they are stored)
     private double[][] samples;
 
-    private HashMap<Variable, TablePotential> lastPosteriorValues;
-
-    /**
-     * Sum of every weight computed
-     */
+    // sum of the weights of the samples
     private double accumulatedWeight;
+    // number of samples with a non-null weight
+    private int numPositiveSamples;
 
-    /**
-     * Number of samples in which the weight is non-null
-     */
-    private int positiveSampleCount;
-
-    private EvidenceCase postResolutionEvidence;
-
-
+    private double algorithmExecutionTime;
 
     public StochasticPropagation(ProbNet probNet) throws NotEvaluableNetworkException {
         super(probNet);
@@ -80,7 +60,6 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         this.postResolutionEvidence = new EvidenceCase();
         this.storingSamples = false;
     }
-
 
     @Override
     protected List<NetworkType> getPossibleNetworkTypes() {
@@ -94,140 +73,87 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         return new ArrayList<>();
     }
 
-
-
     /**
-     * Propagates the evidence through the net using a stochastic propagation algorithm. Specific functions of
-     * the algortihm are polymorphed.
-     * It returns the posterior potentials and stores them in lastPosteriorValues attribute. It also stores the samples
-     * computed in the variable <code>samples</code> if <code>storingSamples</code> is set to <code>true</code>.
-     * This method comes from PropagationTask class.
+     * Propagates the evidence through the net using a stochastic propagation algorithm.
+     * It returns the posterior values and, if <code>storingSamples</code> is true,
+     * stores the samples in the variable <code>samples</code> .
      *
-     * @return a HashMap with an approximated potential computed by the algorithm for each variable.
+     * @return the approximate posterior value(s) for each variable of interest.
      * @throws IncompatibleEvidenceException When postResolutionEvidence contradicts preResolutionEvidence, or
      * if all the samples are weighted as 0. It could mean that the evidence case is very specific.
      */
     @Override
     public HashMap<Variable, TablePotential> getPosteriorValues() throws IncompatibleEvidenceException {
 
-        // Begin the time measure
         long startTime = System.nanoTime();
 
         EvidenceCase evidence = getPostResolutionEvidence();
         evidence.fuse(getPreResolutionEvidence(), true);
 
-        HashMap<Variable, TablePotential> posteriorValues;
-        posteriorValues = new HashMap<>();
+        HashMap<Variable, TablePotential> posteriorValues = new HashMap<>();
 
         variablesToSample = getVariablesToSample(getVariablesOfInterest(), evidence);
 
         // Order variables to sample ancestrally
         variablesToSample = ProbNetOperations.sortTopologically(probNet, variablesToSample);
 
-
-        /// Potential of variables to sample
-        ArrayList<Potential> potentialsToSample = new ArrayList<Potential>();
-
-
+        ArrayList<Potential> potentialsToSample = new ArrayList<>();
         for (Variable variable : variablesToSample) {
-            /// Precondition: getPotentials must return TablePotentials for the sample method to execute properly.
-            /// I don't know how.
             potentialsToSample.addAll(probNet.getNode(variable).getPotentials());
         }
 
-        /// Create a table of accumulated probabilities. Initialized to 0.
+        /// Create a table of accumulated probabilities. Initialize it.
         double[][] accumulatedProbabilities = new double[variablesOfInterest.size()][];
         for (int indexOfVariable = 0; indexOfVariable < variablesOfInterest.size(); indexOfVariable++) {
             double[] accumulatedProbability = new double[variablesOfInterest.get(indexOfVariable).getNumStates()];
             accumulatedProbabilities[indexOfVariable] = accumulatedProbability;
         }
 
-
         Random randomGenerator = new XORShiftRandom();
         accumulatedWeight = 0;
-        positiveSampleCount = 0;
+        numPositiveSamples = 0;
 
+        // index of the state of each variable in the current sample ???);
 
+        int numVariablesToSample = variablesToSample.size();
 
-        // SAMPLE
+        // auxiliary variables for the "for" loop
+        // values sampled, plus the weight of the sample
+        double[] sampledValuesAndWeight;
+        // state obtained for each variable in each sample
+        int stateObtained;
+        // weight of the sample
+        double weight;
 
-        HashMap<Variable, Integer> sampledStateIndexes = new HashMap<>();
-
-        int numberOfVariablesSampled = getVariablesToSample(variablesOfInterest, evidence).size();
-
-        // One extra to store the weight
-        double[][] samples = new double[getSampleSize()][numberOfVariablesSampled + 1]; // Here the samples are stored
-
-        for (int i = 0; i < getSampleSize(); i++) {
-
-            // sampleConditioningVariable needs the state of his parents, so if not sampled, set it through:
-            setEvidenceInPosteriorValuesIfNotSampled(sampledStateIndexes, evidence);
-
-            int variableNumber = 0;
-            for (Potential potential : potentialsToSample) {
-
-                int sample = potential.sampleConditionedVariable(randomGenerator, sampledStateIndexes);
-                sampledStateIndexes
-                        .put(potential.getVariable(0), sample);
-
-
-                // If activated, store the sample
-                if (isStoringSamples()) {
-                    samples[i][variableNumber] = sample;
-                    variableNumber++;
+        // sample and store the results
+        for (int sampleIndex = 0; sampleIndex < sampleSize; sampleIndex++) {
+            // for each sample...
+            sampledValuesAndWeight = getSampleValuesAndWeight();
+            weight = sampledValuesAndWeight[numVariablesToSample];
+            accumulatedWeight = +weight;
+            if (weight > 0) {
+                numPositiveSamples++
+            }
+            for (int indexOfVariable = 0; indexOfVariable < numVariablesToSample; indexOfVariable++) {
+                // for each variable...
+                stateObtained = (int) sampledValuesAndWeight[indexOfVariable];
+                accumulatedProbabilities[indexOfVariable][stateObtained] = +weight;
+                if (storingSamples) {
+                    samples[sampleIndex][indexOfVariable] = sampledValuesAndWeight[indexOfVariable];
                 }
-
-
             }
-
-
-            double weight = weight(sampledStateIndexes, evidence);
-
-            // If activated, store the weight
-            if (isStoringSamples()) {
-                samples[i][variableNumber] = weight;
-            }
-
-            // Run through variables of interest.
-            for (int j = 0; j < variablesOfInterest.size(); j++) {
-                accumulatedProbabilities[j][sampledStateIndexes.get(variablesOfInterest.get(j))] += weight;
-            }
-
-            // Take the sample into account
-            accumulatedWeight += weight;
-            if (weight > 0)
-                positiveSampleCount++;
         }
 
-        if (accumulatedWeight == 0) {
-            throw new IncompatibleEvidenceException("All samples have been weighted as 0.");
-        }
-
-        setSamples(samples); // End of storing of samples
-        setAccumulatedWeight(accumulatedWeight);
-        setPositiveSampleCount(positiveSampleCount);
-
-
-
-        for (int i = 0; i < variablesOfInterest.size(); i++) {
+        // normalize the posterior probabilities
+        for (int i = 0; i < numVariablesToSample; i++) {
             double[] accumulatedValues = accumulatedProbabilities[i];
-                // normalize
-                double sum = 0;
                 for (int j = 0; j < accumulatedValues.length; j++) {
-                    sum += accumulatedValues[j];
+                    accumulatedValues[j] = accumulatedValues[j] / accumulatedWeight;
                 }
-                // The for loop is divided because the sum must be completed prior to normalization to be possible
-                for (int j = 0; j < accumulatedValues.length; j++) {
-                    accumulatedValues[j] = accumulatedValues[j] / sum;
-                }
-
             TablePotential sampledProbabilities = new TablePotential(PotentialRole.JOINT_PROBABILITY,
                     variablesOfInterest.get(i));
             sampledProbabilities.values = accumulatedValues;
-
-
-            posteriorValues
-                    .put(variablesOfInterest.get(i), sampledProbabilities);
+            posteriorValues.put(variablesOfInterest.get(i), sampledProbabilities);
         }
 
         // stop the time measure
@@ -239,8 +165,8 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
     } // End of getPosteriorValues
 
-
-    // Abstract methods that each child polymorphs
+    // TODO documentar
+    protected abstract double[] getSampleValuesAndWeight();
 
     // If an evidence variable is not sampled, set its value to allow the sampling function (sampleConditionalVariable)
     // to use the values of the evidence.
@@ -295,11 +221,11 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
     }
 
 
-    public int getPositiveSampleCount() {
-        return positiveSampleCount;
+    public int getNumPositiveSamples() {
+        return numPositiveSamples;
     }
-    public void setPositiveSampleCount(int positiveSampleCount) {
-        this.positiveSampleCount = positiveSampleCount;
+    public void setNumPositiveSamples(int numPositiveSamples) {
+        this.numPositiveSamples = numPositiveSamples;
     }
 
     public double getAccumulatedWeight() {
@@ -313,7 +239,7 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
      * Returns the ratio of non-null samples versus total samples.
      */
     public double getPositiveSampleRatio() {
-        return positiveSampleCount / (double) sampleSize;
+        return numPositiveSamples / (double) sampleSize;
     }
 
 

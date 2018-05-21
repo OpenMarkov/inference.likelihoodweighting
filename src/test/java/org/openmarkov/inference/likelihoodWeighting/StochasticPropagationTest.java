@@ -377,7 +377,7 @@ public class StochasticPropagationTest {
 
 			// If likelihoodWeighting or LogicSampling, print more data
 
-			System.out.println(algorithm.getPositiveSampleCount());
+			System.out.println(algorithm.getNumPositiveSamples());
 			System.out.println(algorithm.getPositiveSampleRatio());
 
 		}

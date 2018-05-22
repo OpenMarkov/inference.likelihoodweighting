@@ -98,7 +98,7 @@ public class StochasticPropagationTest {
 	 * @throws UnexpectedInferenceException
 	 */
 	@Test
-	public void testOneNet() throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
+	public void testOneNet() throws NotEvaluableNetworkException, IncompatibleEvidenceException{
 
 		// Net creation
 		ProbNet oneNet = ExampleNets.oneNet();
@@ -128,8 +128,8 @@ public class StochasticPropagationTest {
 	 * @throws InvalidStateException when the state from the evidence is wrong.
 	 */
 	@Test
-	public void testTwoNet() throws NotEvaluableNetworkException, IncompatibleEvidenceException,
-			UnexpectedInferenceException, NodeNotFoundException, InvalidStateException {
+	public void testTwoNet() throws NotEvaluableNetworkException, IncompatibleEvidenceException, NodeNotFoundException,
+             InvalidStateException {
 
 		// Net creation
 		ProbNet twoNet = ExampleNets.twoNet();
@@ -215,6 +215,7 @@ public class StochasticPropagationTest {
             algorithm = returnChosenAlgorithm(bigNet, defaultAlgorithm);
             algorithm.setPostResolutionEvidence(findings);
             algorithm.setSampleSize(1000000);
+            algorithm.setStoringSamples(true);
             HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
             printResults(results);
         }
@@ -364,8 +365,7 @@ public class StochasticPropagationTest {
 		}
 
 		// Ordering
-		TreeMap<Variable, TablePotential> orderedLwInferenceResult =
-				new TreeMap<Variable, TablePotential>(new VariableNameOrder());
+		TreeMap<Variable, TablePotential> orderedLwInferenceResult = new TreeMap<>(new VariableNameOrder());
 		orderedLwInferenceResult.putAll(results);
 
 		// Printing

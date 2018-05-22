@@ -14,8 +14,6 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.constraint.PNConstraint;
-import org.openmarkov.core.model.network.modelUncertainty.XORShiftRandom;
-import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.type.BayesianNetworkType;
@@ -39,7 +37,9 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
     private EvidenceCase postResolutionEvidence;
     private List<Variable> variablesOfInterest;
-    private List<Variable> sortedVariablesToSample;
+
+
+    private List<Variable> variablesToSample;
 
     // whether the algorithm stores the samples
     private boolean storingSamples;
@@ -94,19 +94,19 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         evidence.fuse(getPreResolutionEvidence(), true);
 
 
-        // Order variables to sample ancestrally
-        sortedVariablesToSample = ProbNetOperations.sortTopologically(probNet,
-                getVariablesToSample(getVariablesOfInterest(), evidence));
+        // Order variables ancestrally
+        List<Variable> sortedVariablesOfInterest = ProbNetOperations.sortTopologically(probNet, variablesOfInterest);
+        int numOfVariables = sortedVariablesOfInterest.size();
 
         /// Create a table of accumulated probabilities. Initialize it.
-        double[][] accumulatedProbabilities = new double[variablesOfInterest.size()][];
-        for (int indexOfVariable = 0; indexOfVariable < variablesOfInterest.size(); indexOfVariable++) {
-            double[] accumulatedProbability = new double[variablesOfInterest.get(indexOfVariable).getNumStates()];
+        double[][] accumulatedProbabilities = new double[numOfVariables][];
+        for (int indexOfVariable = 0; indexOfVariable < numOfVariables; indexOfVariable++) {
+            double[] accumulatedProbability = new double[sortedVariablesOfInterest.get(indexOfVariable).getNumStates()];
             accumulatedProbabilities[indexOfVariable] = accumulatedProbability;
         }
 
-        int numOfVariablesToSample = sortedVariablesToSample.size();
-
+        variablesToSample = getVariablesToSample(variablesOfInterest, evidence);
+        int numOfVariablesToSample = variablesToSample.size();
         // One extra to store the weight
         double[][] samples = new double[getSampleSize()][numOfVariablesToSample + 1];
 
@@ -115,32 +115,38 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         accumulatedWeight = 0;
         numPositiveSamples = 0;
 
-        int numVariablesToSample = sortedVariablesToSample.size();
-
         // auxiliary variables for the "for" loop
         // values sampled, plus the weight of the sample
-        double[] sampledValuesAndWeight;
-        // state obtained for each variable in each sample
-        int stateObtained;
+        double[] netState;
         // weight of the sample
         double weight;
 
         // sample and store the results
         for (int sampleIndex = 0; sampleIndex < sampleSize; sampleIndex++) {
             // for each sample...
-            sampledValuesAndWeight = getSampleValuesAndWeight(sortedVariablesToSample, evidence);
-            weight = sampledValuesAndWeight[numVariablesToSample];
-            accumulatedWeight = +weight;
+            netState = getNetStateAndWeight(sortedVariablesOfInterest, evidence);
+            weight = netState[netState.length - 1];
+            accumulatedWeight += weight;
             if (weight > 0) {
                 numPositiveSamples++;
             }
-            for (int indexOfVariable = 0; indexOfVariable < numVariablesToSample; indexOfVariable++) {
+
+            int stateObtained;
+            int indexOfStoredVariable = 0;
+            for (int indexOfVariable = 0; indexOfVariable < numOfVariables; indexOfVariable++) {
                 // for each variable...
-                stateObtained = (int) sampledValuesAndWeight[indexOfVariable];
-                accumulatedProbabilities[indexOfVariable][stateObtained] = +weight;
+                stateObtained = (int) netState[indexOfVariable];
+                accumulatedProbabilities[indexOfVariable][stateObtained] += weight;
                 if (storingSamples) {
-                    samples[sampleIndex][indexOfVariable] = sampledValuesAndWeight[indexOfVariable];
+                    // If variable was sampled (because evidence variables in Likelihood Weighting are not)
+                    if (variablesToSample.indexOf(sortedVariablesOfInterest.get(indexOfVariable)) > 0) {
+                        samples[sampleIndex][indexOfStoredVariable] = netState[indexOfVariable];
+                        indexOfStoredVariable++;
+                    }
                 }
+            }
+            if (storingSamples) {
+                samples[sampleIndex][samples[sampleIndex].length - 1] = weight;
             }
         }
 
@@ -154,20 +160,28 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         setNumPositiveSamples(numPositiveSamples);
 
         // normalize the posterior probabilities
-        for (int i = 0; i < numOfVariablesToSample; i++) {
+        for (int i = 0; i < numOfVariables; i++) {
             double[] accumulatedValues = accumulatedProbabilities[i];
+                // normalize
+                double sum = 0;
                 for (int j = 0; j < accumulatedValues.length; j++) {
-                    accumulatedValues[j] = accumulatedValues[j] / accumulatedWeight;
+                    sum += accumulatedValues[j];
                 }
+                // The for loop is divided because the sum must be completed prior to normalization to be possible
+                for (int j = 0; j < accumulatedValues.length; j++) {
+                    accumulatedValues[j] = accumulatedValues[j] / sum;
+                }
+
             TablePotential sampledProbabilities = new TablePotential(PotentialRole.JOINT_PROBABILITY,
-                    variablesOfInterest.get(i));
+                    sortedVariablesOfInterest.get(i));
             sampledProbabilities.values = accumulatedValues;
-            posteriorValues.put(variablesOfInterest.get(i), sampledProbabilities);
+            posteriorValues.put(sortedVariablesOfInterest.get(i), sampledProbabilities);
         }
+
 
         // stop the time measure
         long endTime = System.nanoTime();
-        algorithmExecutionTime = ((double) (endTime - startTime))/1000000;
+        algorithmExecutionTime = ((double) (endTime - startTime))/1000000; // Turn to milliseconds
 
         setLastPosteriorValues(posteriorValues);
         return posteriorValues;
@@ -175,8 +189,7 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
     } // End of getPosteriorValues
 
 
-    // TODO documentar
-    protected abstract double[] getSampleValuesAndWeight(List<Variable> variablesToSample, EvidenceCase evidence);
+    protected abstract double[] getNetStateAndWeight(List<Variable> variablesOfInterest, EvidenceCase evidence);
 
     protected abstract List<Variable> getVariablesToSample(List<Variable> variablesOfInterest, EvidenceCase evidence);
 
@@ -203,8 +216,9 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         this.variablesOfInterest = variablesOfInterest;
     }
 
-    public List<Variable> getSortedVariablesToSample() {
-        return sortedVariablesToSample;
+
+    public List<Variable> getVariablesToSample() {
+        return variablesToSample;
     }
 
 

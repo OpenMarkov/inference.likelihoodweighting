@@ -39,7 +39,7 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
     private EvidenceCase postResolutionEvidence;
     private List<Variable> variablesOfInterest;
-    private List<Variable> variablesToSample;
+    private List<Variable> sortedVariablesToSample;
 
     // whether the algorithm stores the samples
     private boolean storingSamples;
@@ -52,6 +52,9 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
     private int numPositiveSamples;
 
     private double algorithmExecutionTime;
+    // Last output of getPosteriorValues(). Saves running the propagation every time needed. Created to avoid running
+    // the propagation inside writeToXlsx method in the StochasticPropagationOutput plugin.
+    private HashMap<Variable,TablePotential> lastPosteriorValues;
 
     public StochasticPropagation(ProbNet probNet) throws NotEvaluableNetworkException {
         super(probNet);
@@ -90,17 +93,10 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         EvidenceCase evidence = getPostResolutionEvidence();
         evidence.fuse(getPreResolutionEvidence(), true);
 
-        HashMap<Variable, TablePotential> posteriorValues = new HashMap<>();
-
-        variablesToSample = getVariablesToSample(getVariablesOfInterest(), evidence);
 
         // Order variables to sample ancestrally
-        variablesToSample = ProbNetOperations.sortTopologically(probNet, variablesToSample);
-
-        ArrayList<Potential> potentialsToSample = new ArrayList<>();
-        for (Variable variable : variablesToSample) {
-            potentialsToSample.addAll(probNet.getNode(variable).getPotentials());
-        }
+        sortedVariablesToSample = ProbNetOperations.sortTopologically(probNet,
+                getVariablesToSample(getVariablesOfInterest(), evidence));
 
         /// Create a table of accumulated probabilities. Initialize it.
         double[][] accumulatedProbabilities = new double[variablesOfInterest.size()][];
@@ -109,13 +105,17 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
             accumulatedProbabilities[indexOfVariable] = accumulatedProbability;
         }
 
-        Random randomGenerator = new XORShiftRandom();
+        int numOfVariablesToSample = sortedVariablesToSample.size();
+
+        // One extra to store the weight
+        double[][] samples = new double[getSampleSize()][numOfVariablesToSample + 1];
+
+        HashMap<Variable, TablePotential> posteriorValues = new HashMap<>();
+
         accumulatedWeight = 0;
         numPositiveSamples = 0;
 
-        // index of the state of each variable in the current sample ???);
-
-        int numVariablesToSample = variablesToSample.size();
+        int numVariablesToSample = sortedVariablesToSample.size();
 
         // auxiliary variables for the "for" loop
         // values sampled, plus the weight of the sample
@@ -128,11 +128,11 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         // sample and store the results
         for (int sampleIndex = 0; sampleIndex < sampleSize; sampleIndex++) {
             // for each sample...
-            sampledValuesAndWeight = getSampleValuesAndWeight();
+            sampledValuesAndWeight = getSampleValuesAndWeight(sortedVariablesToSample, evidence);
             weight = sampledValuesAndWeight[numVariablesToSample];
             accumulatedWeight = +weight;
             if (weight > 0) {
-                numPositiveSamples++
+                numPositiveSamples++;
             }
             for (int indexOfVariable = 0; indexOfVariable < numVariablesToSample; indexOfVariable++) {
                 // for each variable...
@@ -144,8 +144,17 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
             }
         }
 
+
+        if (accumulatedWeight == 0) {
+            throw new IncompatibleEvidenceException("All samples have been weighted as 0.");
+        }
+
+        setSamples(samples); // End of storing of samples
+        setAccumulatedWeight(accumulatedWeight);
+        setNumPositiveSamples(numPositiveSamples);
+
         // normalize the posterior probabilities
-        for (int i = 0; i < numVariablesToSample; i++) {
+        for (int i = 0; i < numOfVariablesToSample; i++) {
             double[] accumulatedValues = accumulatedProbabilities[i];
                 for (int j = 0; j < accumulatedValues.length; j++) {
                     accumulatedValues[j] = accumulatedValues[j] / accumulatedWeight;
@@ -165,15 +174,9 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
     } // End of getPosteriorValues
 
+
     // TODO documentar
-    protected abstract double[] getSampleValuesAndWeight();
-
-    // If an evidence variable is not sampled, set its value to allow the sampling function (sampleConditionalVariable)
-    // to use the values of the evidence.
-    protected abstract void setEvidenceInPosteriorValuesIfNotSampled(HashMap<Variable, Integer> sampledStateIndexes,
-                                                                     EvidenceCase evidence);
-
-    protected abstract double weight(HashMap<Variable, Integer> sampledStateIndexes, EvidenceCase evidence);
+    protected abstract double[] getSampleValuesAndWeight(List<Variable> variablesToSample, EvidenceCase evidence);
 
     protected abstract List<Variable> getVariablesToSample(List<Variable> variablesOfInterest, EvidenceCase evidence);
 
@@ -200,8 +203,8 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         this.variablesOfInterest = variablesOfInterest;
     }
 
-    public List<Variable> getVariablesToSample() {
-        return variablesToSample;
+    public List<Variable> getSortedVariablesToSample() {
+        return sortedVariablesToSample;
     }
 
 

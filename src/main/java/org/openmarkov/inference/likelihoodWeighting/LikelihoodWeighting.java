@@ -35,58 +35,72 @@ public class LikelihoodWeighting extends StochasticPropagation implements Propag
     }
 
 	/**
-	 *  In the sampled states list, if evidence variable has not been sampled, this method sets the findings instead.
-	 *  This satisfy the method (sampleConditionalVariable) when it asks about parent nodes values (and the node
-	 *  happen to be evidence).
-	 * @param sampledStateIndexes a list with a sampled state for each variable (stored as an index).
-	 * @param evidence the EvidenceCase that holds the findings to apply.
-	 */
-	@Override
-	protected void setEvidenceInPosteriorValuesIfNotSampled(HashMap<Variable, Integer> sampledStateIndexes, EvidenceCase evidence) {
-		List<Variable> variablesOfEvidence = evidence.getVariables();
-
-		for (Variable variable : variablesOfEvidence) {
-			sampledStateIndexes.put(variable, evidence.getFinding(variable).getStateIndex());
-		}
-	}
-
-	/**
-	 * Weights the sampling case defined by {@paramref sampledStateIndexes} with the evidence {@paramref evidence}.
-	 * That is, in Likelihood Weighting, by conditional probabilities of evidence findings.
+	 * Creates a random state of the net setting findings in its nodes and sampling the others. Then weights this
+	 * state against the evidence case stored in {@paramref evidence} (In Likelihood Weighting, this means
+	 * by conditional probabilities of evidence findings) Last, stores in an array sampled states
+	 * (ordered by variable ancestrally) and the weight and returns it.
 	 *
-	 * @param sampledStateIndexes a list with a sampled state for each variable (stored as an index).
+	 * @param variablesToSample
 	 * @param evidence the EvidenceCase that holds the findings to apply.
-	 * @return the (1-0) weight.
+	 *
+	 * @return a double array that includes first the samples of every sampled variable, ordered ancestrally
+	 * and last the weight of the state of the net resulting from that sample configuration.
 	 */
 	@Override
-	protected double weight(HashMap<Variable, Integer> sampledStateIndexes, EvidenceCase evidence){
-		/// LikelihoodWeighting-specific: extract potentials to compute weight later
+	protected double[] getSampleValuesAndWeight(List<Variable> variablesToSample, EvidenceCase evidence) {
+
+
+		HashMap<Variable, Integer> netState = new HashMap<>();
+
+		// Add findings to the net state
 		List<Variable> variablesOfEvidence = evidence.getVariables();
+		for (Variable variable : variablesOfEvidence) {
+			netState.put(variable, evidence.getFinding(variable).getStateIndex());
+		}
+
+		// Extract potentials to sample
+		ArrayList<Potential> potentialsToSample = new ArrayList<>();
+		for (Variable variable : variablesToSample) {
+			potentialsToSample.addAll(probNet.getNode(variable).getPotentials());
+		}
+
+		// and sample them
+		Random randomGenerator = new XORShiftRandom();
+
+		int indexOfVariable = 0;
+		double[] sampleAndWeight = new double[variablesToSample.size() + 1];
+		for (Potential potential : potentialsToSample) {
+			int stateSampled = potential.sampleConditionedVariable(randomGenerator, netState);
+			netState.put(potential.getVariable(0), stateSampled);
+			sampleAndWeight[indexOfVariable] = stateSampled;
+			indexOfVariable++;
+		}
+
+		/// Extract potentials to compute weight
 		List<Potential> potentialsOfEvidence = new ArrayList<>();
 
 		for (Variable variable : variablesOfEvidence) {
 			try {
-				List<Potential> potentials;
 				potentialsOfEvidence.addAll(probNet.getNode(variable).getPotentials());
 			} catch (NullPointerException e) {
 				throw new NullPointerException("Variable " + variable.getName() + " has no Potential");
 			}
 		}
 
-
-
-		// Weight sampling according to Likelihood Weighting
+		// Weight by conditional probabilities of evidence findings
 		double weight = 1.0;
 		for (Potential potential : potentialsOfEvidence) {
 			// [Íñigo] Ignore potentials that belong to parentless nodes as they are constant across samples
-			// I don't understand why test for getProbability == 0
-			// If it is not a parentless node or it is impossible that sample occurs (Logical weighting?)
-			// Don't enter if parentless evidence node with P(sample) != 0
-			if (potential.getVariables().size() > 1 || potential.getProbability(sampledStateIndexes) == 0) {
-				weight *= potential.getProbability(sampledStateIndexes);
+
+			// Don't enter if parentless evidence node with P(sample) != 0. It is rebasing the maximum weight to 1
+			// in the case of a common factor reducing every sample (parentless evidence node case).
+			if (potential.getVariables().size() > 1 || potential.getProbability(netState) == 0) {
+				weight *= potential.getProbability(netState);
 			}
 		}
-    	return weight;
+		sampleAndWeight[variablesToSample.size() + 1] = weight;
+
+		return sampleAndWeight;
 	}
 
 	/**

@@ -34,44 +34,59 @@ public class LogicSampling extends StochasticPropagation implements Propagation 
 		super(probNet);
 	}
 
-	/**
-	 * In the sampled states table, if evidence variable has not been sampled, this method sets the findings instead.
-	 * Since Logic Sampling samples evidence variable, this polymorph does <b>nothing</b>.
-	 */
-	@Override
-	protected void setEvidenceInPosteriorValuesIfNotSampled(HashMap<Variable, Integer> sampledStateIndexes,
-															EvidenceCase evidence) {
-	}
+    /**
+     * Creates a random state of the net sampling every node. Then weights this state against the evidence case
+     * stored in {@paramref evidence} (In Logic Sampling, matching sampled evidence variable with the findings.)
+     * Last, stores in an array sampled states (ordered by variable ancestrally) and the weight and returns it.
+     *
+     * @param variablesToSample
+     * @param evidence the EvidenceCase that holds the findings to apply.
+     *
+     * @return a double array that includes first the samples of every sampled variable, ordered ancestrally
+     * and last the weight of the state of the net resulting from that sample configuration.
+     */
+    @Override
+    protected double[] getSampleValuesAndWeight(List<Variable> variablesToSample, EvidenceCase evidence) {
 
-	/**
-	 * Weights the sampling case defined by {@paramref sampledStateIndexes} with the evidence {@paramref evidence}.
-	 * That is, in Logic Sampling, matching sampled evidence variable with the findings.
-	 *
-	 * @param sampledStateIndexes a list with a sampled state for each variable (stored as an index).
-	 * @param evidence the EvidenceCase that holds the findings to apply.
-	 * @return the (1-0) weight.
-	 */
-	@Override
-	protected double weight(HashMap<Variable, Integer> sampledStateIndexes, EvidenceCase evidence){
-		List<Variable> variablesOfEvidence = evidence.getVariables();
 
-		// Logic sampling specific
-		HashMap<Variable, Integer> findings = new HashMap<Variable, Integer>();
+        HashMap<Variable, Integer> netState = new HashMap<>();
 
-		/// Assign to each evidence variable the state index of its finding
-		for (Variable variable : variablesOfEvidence) {
-			findings.put(variable, evidence.getFinding(variable).getStateIndex());
-		}
+        // Extract potentials to sample
+        ArrayList<Potential> potentialsToSample = new ArrayList<>();
+        for (Variable variable : variablesToSample) {
+            potentialsToSample.addAll(probNet.getNode(variable).getPotentials());
+        }
 
-		// Weight sampling according to Logic Sampling
-		double weight = 1.0;
-		for (Variable variable : variablesOfEvidence) {
-			if (!sampledStateIndexes.get(variable).equals(findings.get(variable))) {
-				weight = 0;
-			}
-		}
-		return weight;
-	}
+        // and sample them
+        Random randomGenerator = new XORShiftRandom();
+        double[] sampleAndWeight = new double[variablesToSample.size() + 1];
+
+        int indexOfVariable = 0;
+        for (Potential potential : potentialsToSample) {
+            int stateSampled = potential.sampleConditionedVariable(randomGenerator, netState);
+            netState.put(potential.getVariable(0), stateSampled);
+            sampleAndWeight[indexOfVariable] = stateSampled;
+            indexOfVariable++;
+        }
+
+        // List of findings
+        List<Variable> variablesOfEvidence = evidence.getVariables();
+        HashMap<Variable, Integer> findings = new HashMap<>();
+        for (Variable variable : variablesOfEvidence) {
+            findings.put(variable, evidence.getFinding(variable).getStateIndex());
+        }
+
+        // Weight matching sampled evidence variable with the findings
+        double weight = 1.0;
+        for (Variable variable : variablesOfEvidence) {
+            if (!netState.get(variable).equals(findings.get(variable))) {
+                weight = 0;
+            }
+        }
+        sampleAndWeight[variablesToSample.size() + 1] = weight;
+
+        return sampleAndWeight;
+    }
 
 	/**
 	 * Variables to sample are that of interest for Logic Sampling algorithm.

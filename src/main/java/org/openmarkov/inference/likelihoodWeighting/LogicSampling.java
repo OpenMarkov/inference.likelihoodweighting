@@ -39,29 +39,27 @@ public class LogicSampling extends StochasticPropagation implements Propagation 
      * stored in {@paramref evidence} (In Logic Sampling, matching sampled evidence variable with the findings.)
      * Last, stores in an array the net state (ordered by variable ancestrally) and the weight and returns it.
      *
-     * @param variablesOfInterest
      * @param evidence the EvidenceCase that holds the findings to apply.
      *
      * @return a double array that includes first the samples of every sampled variable, ordered ancestrally
      * and last the weight of the state of the net resulting from that sample configuration.
      */
     @Override
-    protected double[] getNetStateAndWeight(List<Variable> variablesOfInterest, EvidenceCase evidence) {
-
+    protected double[] getValuesAndWeight(EvidenceCase evidence) {
 
         HashMap<Variable, Integer> netState = new HashMap<>();
         Random randomGenerator = new XORShiftRandom();
-        double[] netStateAndWeight = new double[variablesOfInterest.size() + 1];
+        double[] valuesAndWeight = new double[variablesToSample.size() + 1];
 
-        for (int indexOfVariable = 0; indexOfVariable < variablesOfInterest.size(); indexOfVariable++) {
+        for (int indexOfVariable = 0; indexOfVariable < variablesToSample.size(); indexOfVariable++) {
 
             // Extract potential
-            Potential potential = probNet.getNode(variablesOfInterest.get(indexOfVariable)).getPotentials().get(0);
+            Potential potential = probNet.getNode(variablesToSample.get(indexOfVariable)).getPotentials().get(0);
 
             // Sample
             int stateSampled = potential.sampleConditionedVariable(randomGenerator, netState);
             netState.put(potential.getVariable(0), stateSampled);
-            netStateAndWeight[indexOfVariable] = stateSampled;
+            valuesAndWeight[indexOfVariable] = stateSampled;
         }
 
         // List of findings
@@ -78,20 +76,14 @@ public class LogicSampling extends StochasticPropagation implements Propagation 
                 weight = 0;
             }
         }
-        netStateAndWeight[variablesOfInterest.size()] = weight;
+        valuesAndWeight[variablesToSample.size()] = weight;
 
-        return netStateAndWeight;
+        return valuesAndWeight;
     }
 
-	/**
-	 * Variables to sample are that of interest for Logic Sampling algorithm.
-	 *
-	 * @param variablesOfInterest
-	 * @param evidence The findings.
-	 * @return the variables that must be sampled.
-	 */
-	protected List<Variable> getVariablesToSample(List<Variable> variablesOfInterest, EvidenceCase evidence) {
-		return variablesOfInterest;
+    @Override
+	protected List<Variable> getVariablesToSample(EvidenceCase evidence) {
+		return probNet.getVariables();
 	}
 
 }

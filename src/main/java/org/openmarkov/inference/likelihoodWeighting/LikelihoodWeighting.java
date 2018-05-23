@@ -40,21 +40,19 @@ public class LikelihoodWeighting extends StochasticPropagation implements Propag
 	 * by conditional probabilities of evidence findings). Last, this method stores in an array the net state
 	 * (ordered by variable ancestrally) and the weight and returns it.
 	 *
-	 * @param variablesOfInterest
-	 * @param evidence the EvidenceCase that holds the findings to apply.
-	 *
+	 * @param evidence
 	 * @return a double array that includes first the samples of every sampled variable, ordered ancestrally
 	 * and last the weight of the state of the net resulting from that sample configuration.
 	 */
 	@Override
-	protected double[] getNetStateAndWeight(List<Variable> variablesOfInterest, EvidenceCase evidence) {
+	protected double[] getValuesAndWeight(EvidenceCase evidence) {
 
         HashMap<Variable, Integer> netState = new HashMap<>();
         Random randomGenerator = new XORShiftRandom();
-        double[] netStateAndWeight = new double[variablesOfInterest.size() + 1];
+        double[] netStateAndWeight = new double[variablesToSample.size() + 1];
 
-        for (int indexOfVariable = 0; indexOfVariable < variablesOfInterest.size(); indexOfVariable++) {
-            Variable variable = variablesOfInterest.get(indexOfVariable);
+        for (int indexOfVariable = 0; indexOfVariable < variablesToSample.size(); indexOfVariable++) {
+            Variable variable = variablesToSample.get(indexOfVariable);
             if (evidence.contains(variable)) {
                 int finding = evidence.getFinding(variable).getStateIndex();
                 netState.put(variable, finding);
@@ -62,7 +60,7 @@ public class LikelihoodWeighting extends StochasticPropagation implements Propag
 
             } else {
                 // Extract potential
-                Potential potential = probNet.getNode(variablesOfInterest.get(indexOfVariable)).getPotentials().get(0);
+                Potential potential = probNet.getNode(variablesToSample.get(indexOfVariable)).getPotentials().get(0);
 
                 // Sample
                 int stateSampled = potential.sampleConditionedVariable(randomGenerator, netState);
@@ -94,28 +92,20 @@ public class LikelihoodWeighting extends StochasticPropagation implements Propag
 				weight *= potential.getProbability(netState);
 			}
 		}
-        netStateAndWeight[variablesOfInterest.size()] = weight;
+        netStateAndWeight[variablesToSample.size()] = weight;
 
 		return netStateAndWeight;
 	}
 
-	/**
-	 * Variables to sample are that of interest except evidence ones for Likelihood Weighting algorithm.
-	 *
-	 * @param variablesOfInterest
-	 * @param evidence The findings.
-	 * @return the variables that must be sampled.
-	 */
 	@Override
-	protected List<Variable> getVariablesToSample(List<Variable> variablesOfInterest, EvidenceCase evidence) {
-		List<Variable> variablesToSample = new ArrayList<Variable>();
+	protected List<Variable> getVariablesToSample(EvidenceCase evidence) {
+		List<Variable> variablesToSample = new ArrayList<>();
 
-		for (Variable variable : variablesOfInterest) {
+		for (Variable variable : probNet.getVariables()) {
 			if (!evidence.contains(variable)) {
 				variablesToSample.add(variable);
 			}
 		}
-
 		return variablesToSample;
 	}
 

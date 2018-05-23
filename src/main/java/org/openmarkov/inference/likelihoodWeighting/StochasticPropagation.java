@@ -167,9 +167,12 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
                 for (int j = 0; j < accumulatedValues.length; j++) {
                     sum += accumulatedValues[j];
                 }
+
                 // The for loop is divided because the sum must be completed prior to normalization to be possible
                 for (int j = 0; j < accumulatedValues.length; j++) {
-                    accumulatedValues[j] = accumulatedValues[j] / sum;
+                    if (sum > 0) {
+                        accumulatedValues[j] = accumulatedValues[j] / sum;
+                    } // if sum = 0, every accumulated value is 0 and no normalization is needed.
                 }
 
             TablePotential sampledProbabilities = new TablePotential(PotentialRole.JOINT_PROBABILITY,

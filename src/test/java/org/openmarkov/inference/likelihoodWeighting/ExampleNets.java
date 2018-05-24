@@ -118,12 +118,12 @@ class ExampleNets {
 		// A -> B
 		TablePotential abPotential = new TablePotential(PotentialRole.CONDITIONAL_PROBABILITY, variables.get(1),
 				variables.get(0));
-		abPotential.values = new double[] { 0.7, 0.3, 0.2, 0.8 }; // States (a,b) -> +a+b, +a-b, -a+b, -a-b
+		abPotential.values = new double[] { 0.8, 0.2, 0.3, 0.7 }; // States (a,b) -> +a+b, +a-b, -a+b, -a-b
 		testNet.addPotential(abPotential);
 		// A -> C
 		TablePotential acPotential = new TablePotential(PotentialRole.CONDITIONAL_PROBABILITY, variables.get(2),
 				variables.get(0));
-		acPotential.values = new double[] { 0.6, 0.4, 0.25, 0.75 };
+		acPotential.values = new double[] { 0.75, 0.25, 0.4, 0.6 };
 		testNet.addPotential(acPotential);
 		// B, C -> D
 		TablePotential bcdPotential = new TablePotential(PotentialRole.CONDITIONAL_PROBABILITY, variables.get(3),
@@ -132,16 +132,16 @@ class ExampleNets {
 		// variable of second father and
 		// variable of first father (the highest by default in OpenMarkov table).
 		// It goes backwards and if you fill an OpenMarkov table through the numbers in the code, you also have to do
-		// it backwards.
+		// it downwards then backwards.
 
 		// As an example, the states assigned to the bcd potential are in the following order:
 		// States (b,c,d) -> 	+b+c+d, +b+c-d, +b-c+d, +b-c-d, -b+c+d, -b+c-d, -b-c+d, -b-c-d
-		bcdPotential.values = new double[] { 0.1, 0.9, 0.01, 0.99, 0.7, 0.3, 0.6, 0.4 };
+		bcdPotential.values = new double[] {0.4, 0.6, 0.3, 0.7, 0.99, 0.01, 0.9, 0.1 };
 		testNet.addPotential(bcdPotential);
 		// C -> E
 		TablePotential cePotential = new TablePotential(PotentialRole.CONDITIONAL_PROBABILITY, variables.get(4),
 				variables.get(2));
-		cePotential.values = new double[] { 0.6, 0.4, 0.25, 0.75 };
+		cePotential.values = new double[] { 0.75, 0.25, 0.4, 0.6 };
 		testNet.addPotential(cePotential);
 		return testNet;
 	}

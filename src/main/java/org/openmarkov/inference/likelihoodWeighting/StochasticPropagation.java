@@ -36,6 +36,8 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
     private int sampleSize;
 
     private EvidenceCase postResolutionEvidence;
+    protected EvidenceCase fusedEvidence;
+    protected List<Variable> sortedVariables;
     protected List<Variable> variablesOfInterest;
     protected List<Variable> variablesToSample;
 
@@ -56,6 +58,7 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
     public StochasticPropagation(ProbNet probNet) throws NotEvaluableNetworkException {
         super(probNet);
+        this.variablesOfInterest = new ArrayList<>();
         this.sampleSize = DEFAULT_SAMPLE_SIZE;
         this.postResolutionEvidence = new EvidenceCase();
         this.storingSamples = false;
@@ -75,18 +78,16 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
     /**
      * The variables to sample depend on the algorithm and on the evidence
-     * @param evidence
      * @return a list of the variables to sample
      */
-    protected abstract List<Variable> getVariablesToSample(EvidenceCase evidence);
+    public abstract List<Variable> getVariablesToSample();
 
     /**
      * Computes a sample, i.e., a configuration with a value for each variable to sample,
      * and the weight of the sample
-     * @param evidence
      * @return an array containing an integer (the index of the state) for each variable to sample, plus the weight.
      */
-    protected abstract double[] getValuesAndWeight(EvidenceCase evidence);
+    protected abstract double[] getValuesSampledAndWeight();
 
     /**
      * Propagates the evidence through the net using a stochastic propagation algorithm.
@@ -102,16 +103,16 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
         long startTime = System.nanoTime();
 
-        EvidenceCase evidence = new EvidenceCase(postResolutionEvidence);
-        evidence.fuse(getPreResolutionEvidence(), true);
-
-        if (variablesOfInterest == null) {
-            variablesOfInterest = probNet.getVariables();
-            variablesOfInterest.removeAll(evidence.getVariables());
-        }
 
         // Order the variables ancestrally
-        List<Variable> sortedVariables = ProbNetOperations.sortTopologically(probNet, probNet.getVariables());
+        sortedVariables = ProbNetOperations.sortTopologically(probNet, probNet.getVariables());
+
+        // Fuse post and preResolutionEvidence
+        fusedEvidence = new EvidenceCase(postResolutionEvidence);
+        fusedEvidence.fuse(getPreResolutionEvidence(), true);
+
+        variablesOfInterest.addAll(sortedVariables);
+        variablesOfInterest.removeAll(fusedEvidence.getVariables());
 
         int numOfVariablesOfInterest = variablesOfInterest.size();
 
@@ -122,39 +123,40 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
             accumulatedProbabilities[indexOfVariable] = accumulatedProbability;
         }
 
-        variablesToSample = getVariablesToSample(evidence);
+
+        variablesToSample = getVariablesToSample();
         int numOfVariablesToSample = variablesToSample.size();
 
         // each sample contains one integer for the state of each variable plus one double for the weight
         samples = new double[getSampleSize()][numOfVariablesToSample + 1];
-
-        HashMap<Variable, TablePotential> posteriorValues = new HashMap<>();
 
         accumulatedWeight = 0;
         numPositiveSamples = 0;
 
         // auxiliary variables for the "for" loop:
         // values sampled for the variables of interest, plus the weight of the sample
-        double[] valuesSampled;
+        double[] valuesSampledAndWeight;
         // weight of the sample
         double weight;
 
         // sample and store the results
         // for each sample...
         for (int sampleIndex = 0; sampleIndex < sampleSize; sampleIndex++) {
-            valuesSampled = getValuesAndWeight(evidence);
-            weight = valuesSampled[valuesSampled.length - 1];
+            valuesSampledAndWeight = getValuesSampledAndWeight();
+            weight = valuesSampledAndWeight[valuesSampledAndWeight.length - 1];
             accumulatedWeight += weight;
             if (weight > 0) {
                 numPositiveSamples++;
             }
 
             int stateSampled;
+            int indexOfVariableOfInterest = 0;
             for (int indexOfVariable = 0; indexOfVariable < numOfVariablesToSample; indexOfVariable++) {
                 // for each variable...
-                stateSampled = (int) valuesSampled[indexOfVariable];
+                stateSampled = (int) valuesSampledAndWeight[indexOfVariable];
                 if (variablesOfInterest.contains(variablesToSample.get(indexOfVariable))) {
-                    accumulatedProbabilities[indexOfVariable][stateSampled] += weight;
+                    accumulatedProbabilities[indexOfVariableOfInterest][stateSampled] += weight;
+                    indexOfVariableOfInterest++;
                 }
                 if (storingSamples) {
                     samples[sampleIndex][indexOfVariable] = stateSampled;
@@ -165,6 +167,8 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         if (accumulatedWeight == 0) {
             throw new IncompatibleEvidenceException("All samples have been weighted as 0.");
         }
+
+        HashMap<Variable, TablePotential> posteriorValues = new HashMap<>();
 
         // normalize the posterior probabilities
         for (int i = 0; i < numOfVariablesOfInterest; i++) {
@@ -185,10 +189,9 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
             TablePotential posteriorProbability = new TablePotential(PotentialRole.JOINT_PROBABILITY,
                     variablesOfInterest.get(i));
             posteriorProbability.values = accumulatedValues;
-            posteriorValues.put(sortedVariables.get(i), posteriorProbability);
+            posteriorValues.put(variablesOfInterest.get(i), posteriorProbability);
         }
 
-        // stop the time measure
         long endTime = System.nanoTime();
         algorithmExecutionTime = ((double) (endTime - startTime))/1000000; // Turn to milliseconds
 
@@ -218,12 +221,6 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
     public void setVariablesOfInterest(List<Variable> variablesOfInterest) {
         this.variablesOfInterest = variablesOfInterest;
     }
-
-
-    public List<Variable> getVariablesToSample() {
-        return variablesToSample;
-    }
-
 
     // Storage getters and setters
     public boolean isStoringSamples() {

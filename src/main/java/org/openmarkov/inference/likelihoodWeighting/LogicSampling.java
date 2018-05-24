@@ -9,7 +9,6 @@ package org.openmarkov.inference.likelihoodWeighting;
 import org.openmarkov.core.exception.*;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.inference.tasks.Propagation;
-import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.modelUncertainty.XORShiftRandom;
@@ -39,13 +38,12 @@ public class LogicSampling extends StochasticPropagation implements Propagation 
      * stored in {@paramref evidence} (In Logic Sampling, matching sampled evidence variable with the findings.)
      * Last, stores in an array the net state (ordered by variable ancestrally) and the weight and returns it.
      *
-     * @param evidence the EvidenceCase that holds the findings to apply.
      *
      * @return a double array that includes first the samples of every sampled variable, ordered ancestrally
      * and last the weight of the state of the net resulting from that sample configuration.
      */
     @Override
-    protected double[] getValuesAndWeight(EvidenceCase evidence) {
+    protected double[] getValuesSampledAndWeight() {
 
         HashMap<Variable, Integer> netState = new HashMap<>();
         Random randomGenerator = new XORShiftRandom();
@@ -63,10 +61,10 @@ public class LogicSampling extends StochasticPropagation implements Propagation 
         }
 
         // List of findings
-        List<Variable> variablesOfEvidence = evidence.getVariables();
+        List<Variable> variablesOfEvidence = fusedEvidence.getVariables();
         HashMap<Variable, Integer> findings = new HashMap<>();
         for (Variable variable : variablesOfEvidence) {
-            findings.put(variable, evidence.getFinding(variable).getStateIndex());
+            findings.put(variable, fusedEvidence.getFinding(variable).getStateIndex());
         }
 
         // Weight matching sampled evidence variable with the findings
@@ -82,8 +80,8 @@ public class LogicSampling extends StochasticPropagation implements Propagation 
     }
 
     @Override
-	protected List<Variable> getVariablesToSample(EvidenceCase evidence) {
-		return probNet.getVariables();
+    public List<Variable> getVariablesToSample() {
+		return sortedVariables;
 	}
 
 }

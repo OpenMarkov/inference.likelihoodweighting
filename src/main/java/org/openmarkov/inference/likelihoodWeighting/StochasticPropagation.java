@@ -84,7 +84,7 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
     /**
      * Computes a sample, i.e., a configuration with a value for each variable to sample,
-     * and the weight of the sample
+     * and the weight of the sample.
      * @return an array containing an integer (the index of the state) for each variable to sample, plus the weight.
      */
     protected abstract double[] getValuesSampledAndWeight();

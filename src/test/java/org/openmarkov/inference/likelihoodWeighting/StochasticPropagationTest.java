@@ -22,60 +22,34 @@ import java.util.*;
 
 import static org.junit.Assert.assertEquals;
 
-// These are here in the case MoreLikelihoodWeightingTests is implemented
-
-// import org.openmarkov.core.inference.InferenceAlgorithmBNTest;
-// import org.openmarkov.inference.variableElimination.VariableElimination;
-
-/**
- * Likelihood weighting algorithm for bayesian networks.
- /**
- * Likelihood weighting algorithm for bayesian networks.
+ /*
+ * Tests for likelihood weighting and logic sampling
  *
- * @author ibermejo
- * @author fjdiez
  * @author iagoparis
  * @version 1.0
  */
 
-/**
- * Tests for LikelihoodWeighting and LogicalSamplingClass. Detailed explanations in each test header.
- */
+// Tests for LikelihoodWeighting and LogicalSampling classes. Detailed explanations in each test header.
 public class StochasticPropagationTest {
 
-	private ProbNet defaultNet; // A default net
+	private ProbNet defaultNet;
 	private double maxError; // Maximum error allowed when comparing to exact result
-	private int SAMPLE_SIZE = 10000; // A default sample size
+	private int DEFAULT_SAMPLE_SIZE = 10000;
 
     private StochasticPropagation algorithm; // A place to put the algorithm instance that tests need
-	public enum AlgorithmName {LIKELIHOOD_WEIGHTING, LOGIC_SAMPLING}; // Possible algorithms
-	private AlgorithmName defaultAlgorithm; // The default algorithm. Change it in @Before.
+	public enum AlgorithmName {LIKELIHOOD_WEIGHTING, LOGIC_SAMPLING}; // Algorithms implemented
+	private AlgorithmName defaultAlgorithm;
 
 
-	/**
-	 * Sets a five-node net as default, a max error for stochastic deviation,
-	 * and most important, the default algorithm to use. If the programmer want to check
-	 * another algorithm, he or she should change it here.
-	 *
-	 * @throws Exception
-	 */
-	@Before public void setUp() throws Exception {
+	// Sets a five-node net as default and a max error for stochastic deviation.
+	@Before public void setUp() throws NodeNotFoundException {
 		defaultNet = ExampleNets.bigNet();
 		maxError = 2E-2;
-
-        for (int i = 0; i < 2; i++) {
-            defaultAlgorithm = AlgorithmName.values()[i];
-
-        }
 	}
 
-    /**
-     * Tests if topological sorting is working.
-     *
-     * @throws Exception
-     */
+    // Tests if topological sorting is working.
     @Test
-    public void testTopologicalSorting() throws Exception {
+    public void testTopologicalSorting() throws NotEvaluableNetworkException, NodeNotFoundException {
         algorithm = returnChosenAlgorithm(defaultNet, defaultAlgorithm);
         algorithm.setSampleSize(100000);
         defaultNet.addLink(defaultNet.getNode("C"), defaultNet.getNode("B"), true);
@@ -90,13 +64,13 @@ public class StochasticPropagationTest {
     }
 
 
-	/**
-	 * This subroutine applies an algorithm with name {@paramref name} to a {@paramref net}.
+	/*
+	 * This subroutine applies an algorithm with "name" to a "net".
 	 * It was made to allows the switching of algorithms through an enum.
 	 *
 	 * @param net The net suffering the algorithm.
 	 * @param name The name of the algorithm.
-	 * @return The algorithm instance
+	 * @return The algorithm instance.
 	 *
 	 * @throws NotEvaluableNetworkException when the algorithm is incompatible with the net.
 	 */
@@ -113,13 +87,11 @@ public class StochasticPropagationTest {
     }
 
 
-	/**
-	 * Tests a net of one node. With the results the programmer can check if sampling is consistent.
-	 * It will print the propagated potentials.
+	/*
+	 * Tests a net of one node. It will print the propagated potentials and assert their correctness.
 	 *
 	 * @throws NotEvaluableNetworkException when the algorithm is incompatible with the net.
 	 * @throws IncompatibleEvidenceException when evidence can't be propagated by the algorithm.
-	 * @throws UnexpectedInferenceException
 	 */
 	@Test
 	public void testOneNet() throws NotEvaluableNetworkException, IncompatibleEvidenceException, NodeNotFoundException, WrongCriterionException, NonProjectablePotentialException {
@@ -139,7 +111,7 @@ public class StochasticPropagationTest {
             // Propagation
             algorithm = returnChosenAlgorithm(oneNet, defaultAlgorithm);
             algorithm.setPostResolutionEvidence(noFindings);
-            algorithm.setSampleSize(SAMPLE_SIZE);
+            algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
             HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
             printResults(algorithm);
 
@@ -152,14 +124,13 @@ public class StochasticPropagationTest {
 	}
 
 
-	/**
+	/*
 	 * Tests a net of two nodes.
 	 * First without evidence and then with two different evidence cases.
-	 * It will print the propagated potentials for each case, and the programmer must see if they are correct.
+	 * It will print the propagated potentials and assert their correctness.
 	 *
 	 * @throws NotEvaluableNetworkException when the algorithm is incompatible with the net.
 	 * @throws IncompatibleEvidenceException when evidence can't be propagated by the algorithm.
-	 * @throws UnexpectedInferenceException
 	 * @throws NodeNotFoundException
 	 * @throws InvalidStateException when the state from the evidence is wrong.
 	 */
@@ -199,7 +170,7 @@ public class StochasticPropagationTest {
         // Propagation
         for (EvidenceCase findings : findingCases) {
             algorithm = returnChosenAlgorithm(twoNet, defaultAlgorithm);
-            algorithm.setSampleSize(SAMPLE_SIZE);
+            algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
             algorithm.setPostResolutionEvidence(findings);
             HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
             printResults(algorithm);
@@ -234,14 +205,13 @@ public class StochasticPropagationTest {
 	}
 
 
-	/**
+	/*
 	 * Tests a net of five nodes. Check its structure in the links section of ExampleNets.bigNet().
-	 * First without evidence and then with three different evidence cases, varying the number of finfings.
-	 * It will print the propagated potentials for each case and the programmer must see if they are correct.
+	 * First without evidence and then with three different evidence cases, varying the number of findings.
+	 * It will print the propagated potentials and assert their correctness.
 	 *
 	 * @throws NotEvaluableNetworkException when the algorithm is incompatible with the net.
 	 * @throws IncompatibleEvidenceException when evidence can't be propagated by the algorithm.
-	 * @throws NodeNotFoundException
 	 * @throws InvalidStateException when the state from the evidence is wrong.
 	 */
 	@Test
@@ -288,7 +258,7 @@ public class StochasticPropagationTest {
         for (EvidenceCase findings : findingCases) {
             algorithm = returnChosenAlgorithm(bigNet, defaultAlgorithm);
             algorithm.setPostResolutionEvidence(findings);
-            algorithm.setSampleSize(SAMPLE_SIZE);
+            algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
             algorithm.setStoringSamples(true);
             HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
             printResults(algorithm);
@@ -362,14 +332,12 @@ public class StochasticPropagationTest {
 	}
 
 
-	/**
+	/*
 	 * Tests the Asia net, a net about diseases that you may have brought from Asia.
 	 * Check its structure in the links section of ExampleNets.asiaNet().
 	 *
 	 * There are a test without evidence and then with one evidence case.
-	 * This time the programmer doesn't have to check anything. The assertions check the results for you.
-	 *
-	 * Anyways, it will print the propagated potentials for each case.
+	 * It will print the propagated potentials and assert their correctness.
 	 *
 	 * @throws NotEvaluableNetworkException when the algorithm is incompatible with the net.
 	 * @throws IncompatibleEvidenceException when evidence can't be propagated by the algorithm.
@@ -394,7 +362,7 @@ public class StochasticPropagationTest {
             // Because of the assertions, each algorithm run must be explicitly before
             algorithm = returnChosenAlgorithm(asiaNet, defaultAlgorithm);
             algorithm.setPostResolutionEvidence(noFindings);
-            algorithm.setSampleSize(SAMPLE_SIZE);
+            algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
             HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
             printResults(algorithm);
 
@@ -450,7 +418,7 @@ public class StochasticPropagationTest {
 
             algorithm = returnChosenAlgorithm(asiaNet, defaultAlgorithm);
             algorithm.setPreResolutionEvidence(oneFinding);
-            algorithm.setSampleSize(SAMPLE_SIZE);
+            algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
             results = algorithm.getPosteriorValues();
             printResults(algorithm);
 
@@ -496,31 +464,7 @@ public class StochasticPropagationTest {
 
 	}
 
-    /**
-     * Print a string like:
-     * ----------
-     * - string -
-     * ----------
-     * @param string
-     */
-    public void roundByBars(String string) {
-
-        // Top bar
-        for (int i = 0; i < string.length() + 3; i++) {
-            System.out.print("-");
-        }
-        System.out.println("-");
-
-        // String
-        System.out.println("- " + string + " -");
-
-        // Bottom bar
-        for (int i = 0; i < string.length() + 3; i++) {
-            System.out.print("-");
-        }
-        System.out.println("-");
-    }
-
+    // Nicely print to standard output the posterior values
 	private void printResults(StochasticPropagation algorithm) {
 
 		// Nested class to compare variable's names and order them
@@ -562,9 +506,28 @@ public class StochasticPropagationTest {
 		System.out.println();
 	}
 
+    /*
+     * Prints a string like:
+     * ----------
+     * - string -
+     * ----------
+     */
+    public void roundByBars(String string) {
 
+        // Top bar
+        for (int i = 0; i < string.length() + 3; i++) {
+            System.out.print("-");
+        }
+        System.out.println("-");
 
+        // String
+        System.out.println("- " + string + " -");
 
-
+        // Bottom bar
+        for (int i = 0; i < string.length() + 3; i++) {
+            System.out.print("-");
+        }
+        System.out.println("-");
+    }
 
 }

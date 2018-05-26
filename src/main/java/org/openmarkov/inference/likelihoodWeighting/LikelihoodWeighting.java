@@ -33,15 +33,6 @@ public class LikelihoodWeighting extends StochasticPropagation implements Propag
         super(probNet);
     }
 
-	/**
-	 * Creates a random state of the net setting findings in its nodes and sampling the others. Then weights this
-	 * state against the evidence case stored in {@paramref evidence} (In Likelihood Weighting, this means
-	 * by conditional probabilities of evidence findings). Last, this method stores in an array the net state
-	 * (ordered by variable ancestrally) and the weight and returns it.
-	 *
-	 * @return a double array that includes first the samples of every sampled variable, ordered ancestrally
-	 * and last the weight of the state of the net resulting from that sample configuration.
-	 */
 	@Override
 	protected double[] getValuesSampledAndWeight() {
 

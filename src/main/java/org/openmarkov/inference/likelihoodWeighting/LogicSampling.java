@@ -61,18 +61,18 @@ public class LogicSampling extends StochasticPropagation implements Propagation 
         }
 
         // List of findings
-        List<Variable> variablesOfEvidence = fusedEvidence.getVariables();
-        HashMap<Variable, Integer> findings = new HashMap<>();
-        for (Variable variable : variablesOfEvidence) {
-            findings.put(variable, fusedEvidence.getFinding(variable).getStateIndex());
-        }
 
         // Weight matching sampled evidence variable with the findings
+        List<Variable> variablesOfEvidence = fusedEvidence.getVariables();
         double weight = 1.0;
         for (Variable variable : variablesOfEvidence) {
-            if (!netState.get(variable).equals(findings.get(variable))) {
+
+            Integer finding = fusedEvidence.getFinding(variable).getStateIndex();
+            if (!netState.get(variable).equals(finding)) {
                 weight = 0;
+                break;
             }
+
         }
         valuesAndWeight[variablesToSample.size()] = weight;
 

@@ -36,6 +36,7 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
     private int sampleSize;
 
     private EvidenceCase postResolutionEvidence;
+    // Post- and pre-resolution evidence combined
     protected EvidenceCase fusedEvidence;
     protected List<Variable> sortedVariables;
     protected List<Variable> variablesOfInterest;
@@ -58,7 +59,9 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
     public StochasticPropagation(ProbNet probNet) throws NotEvaluableNetworkException {
         super(probNet);
-        this.variablesOfInterest = new ArrayList<>();
+        // Order the variables ancestrally
+        this.sortedVariables = ProbNetOperations.sortTopologically(probNet, probNet.getVariables());
+        this.variablesOfInterest = new ArrayList<>(sortedVariables);
         this.sampleSize = DEFAULT_SAMPLE_SIZE;
         this.postResolutionEvidence = new EvidenceCase();
         this.storingSamples = false;
@@ -103,15 +106,10 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
         long startTime = System.nanoTime();
 
-
-        // Order the variables ancestrally
-        sortedVariables = ProbNetOperations.sortTopologically(probNet, probNet.getVariables());
-
         // Fuse post and preResolutionEvidence
         fusedEvidence = new EvidenceCase(postResolutionEvidence);
         fusedEvidence.fuse(getPreResolutionEvidence(), true);
 
-        variablesOfInterest.addAll(sortedVariables);
         variablesOfInterest.removeAll(fusedEvidence.getVariables());
 
         int numOfVariablesOfInterest = variablesOfInterest.size();
@@ -143,10 +141,14 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         // for each sample...
         for (int sampleIndex = 0; sampleIndex < sampleSize; sampleIndex++) {
             valuesSampledAndWeight = getValuesSampledAndWeight();
+
             weight = valuesSampledAndWeight[valuesSampledAndWeight.length - 1];
             accumulatedWeight += weight;
             if (weight > 0) {
                 numPositiveSamples++;
+            }
+            if (storingSamples) {
+                samples[sampleIndex][variablesToSample.size()] = weight;
             }
 
             int stateSampled;
@@ -267,6 +269,10 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
     @Override
     public void setPostResolutionEvidence(EvidenceCase postResolutionEvidence) {
         this.postResolutionEvidence = postResolutionEvidence;
+    }
+
+    public EvidenceCase getFusedEvidence() {
+        return fusedEvidence;
     }
 
     public HashMap<Variable, TablePotential> getLastPosteriorValues() {

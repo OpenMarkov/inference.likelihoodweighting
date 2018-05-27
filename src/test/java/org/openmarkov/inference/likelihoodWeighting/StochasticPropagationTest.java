@@ -38,7 +38,7 @@ public class StochasticPropagationTest {
 
     private StochasticPropagation algorithm; // A place to put the algorithm instance that tests need
 	public enum AlgorithmName {LIKELIHOOD_WEIGHTING, LOGIC_SAMPLING}; // Algorithms implemented
-	private AlgorithmName defaultAlgorithm;
+	private AlgorithmName algorithmName;
 
 
 	// Sets a five-node net as default and a max error for stochastic deviation.
@@ -50,17 +50,25 @@ public class StochasticPropagationTest {
     // Tests if topological sorting is working.
     @Test
     public void testTopologicalSorting() throws NotEvaluableNetworkException, NodeNotFoundException {
-        algorithm = returnChosenAlgorithm(defaultNet, defaultAlgorithm);
-        algorithm.setSampleSize(100000);
-        defaultNet.addLink(defaultNet.getNode("C"), defaultNet.getNode("B"), true);
-        List<Variable> variablesToSort = new ArrayList<Variable>();
-        variablesToSort.add(defaultNet.getVariable("B"));
-        variablesToSort.add(defaultNet.getVariable("C"));
-        variablesToSort.add(defaultNet.getVariable("D"));
-        List<Variable> sortedVariables = ProbNetOperations.sortTopologically(defaultNet, variablesToSort);
-        Assert.assertEquals(sortedVariables.get(0), defaultNet.getVariable("C"));
-        Assert.assertEquals(sortedVariables.get(1), defaultNet.getVariable("B"));
-        Assert.assertEquals(sortedVariables.get(2), defaultNet.getVariable("D"));
+        for (int i = 0; i < 2; i++) {
+
+            // Algorithm to use
+            algorithmName = AlgorithmName.values()[i];
+            roundByBars(algorithmName.name());
+
+            algorithm = returnChosenAlgorithm(defaultNet, algorithmName);
+            algorithm.setSampleSize(100000);
+            defaultNet.addLink(defaultNet.getNode("C"), defaultNet.getNode("B"), true);
+            List<Variable> variablesToSort = new ArrayList<Variable>();
+            variablesToSort.add(defaultNet.getVariable("B"));
+            variablesToSort.add(defaultNet.getVariable("C"));
+            variablesToSort.add(defaultNet.getVariable("D"));
+            List<Variable> sortedVariables = ProbNetOperations.sortTopologically(defaultNet, variablesToSort);
+            Assert.assertEquals(sortedVariables.get(0), defaultNet.getVariable("C"));
+            Assert.assertEquals(sortedVariables.get(1), defaultNet.getVariable("B"));
+            Assert.assertEquals(sortedVariables.get(2), defaultNet.getVariable("D"));
+            System.out.println("OK");
+        }
     }
 
 
@@ -99,8 +107,8 @@ public class StochasticPropagationTest {
 	    for (int i = 0; i < 2; i++) {
 
             // Algorithm to use
-            defaultAlgorithm = AlgorithmName.values()[i];
-            roundByBars(defaultAlgorithm.name());
+            algorithmName = AlgorithmName.values()[i];
+            roundByBars(algorithmName.name());
 
             // Net creation
             ProbNet oneNet = ExampleNets.oneNet();
@@ -109,7 +117,7 @@ public class StochasticPropagationTest {
             EvidenceCase noFindings = new EvidenceCase();
 
             // Propagation
-            algorithm = returnChosenAlgorithm(oneNet, defaultAlgorithm);
+            algorithm = returnChosenAlgorithm(oneNet, algorithmName);
             algorithm.setPostResolutionEvidence(noFindings);
             algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
             HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
@@ -141,8 +149,8 @@ public class StochasticPropagationTest {
 	    for (int i = 0; i < 2; i++) {
 
             // Algorithm to use
-            defaultAlgorithm = AlgorithmName.values()[i];
-            roundByBars(defaultAlgorithm.name());
+            algorithmName = AlgorithmName.values()[i];
+            roundByBars(algorithmName.name());
 
 		// Net creation
 		ProbNet twoNet = ExampleNets.twoNet();
@@ -169,7 +177,7 @@ public class StochasticPropagationTest {
 
         // Propagation
         for (EvidenceCase findings : findingCases) {
-            algorithm = returnChosenAlgorithm(twoNet, defaultAlgorithm);
+            algorithm = returnChosenAlgorithm(twoNet, algorithmName);
             algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
             algorithm.setPostResolutionEvidence(findings);
             HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
@@ -221,8 +229,8 @@ public class StochasticPropagationTest {
         for (int i = 0; i < 2; i++) {
 
             // Algorithm to use
-            defaultAlgorithm = AlgorithmName.values()[i];
-            roundByBars(defaultAlgorithm.name());
+            algorithmName = AlgorithmName.values()[i];
+            roundByBars(algorithmName.name());
 
 		// Net creation
 		ProbNet bigNet = ExampleNets.bigNet();
@@ -256,7 +264,7 @@ public class StochasticPropagationTest {
 
 		// Propagation
         for (EvidenceCase findings : findingCases) {
-            algorithm = returnChosenAlgorithm(bigNet, defaultAlgorithm);
+            algorithm = returnChosenAlgorithm(bigNet, algorithmName);
             algorithm.setPostResolutionEvidence(findings);
             algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
             algorithm.setStoringSamples(true);
@@ -350,8 +358,8 @@ public class StochasticPropagationTest {
         for (int i = 0; i < 2; i++) {
 
             // Algorithm to use
-            defaultAlgorithm = AlgorithmName.values()[i];
-            roundByBars(defaultAlgorithm.name());
+            algorithmName = AlgorithmName.values()[i];
+            roundByBars(algorithmName.name());
 
             // Net creation
             ProbNet asiaNet = ExampleNets.buildBN_asia_java();
@@ -360,7 +368,7 @@ public class StochasticPropagationTest {
             EvidenceCase noFindings = new EvidenceCase();
 
             // Because of the assertions, each algorithm run must be explicitly before
-            algorithm = returnChosenAlgorithm(asiaNet, defaultAlgorithm);
+            algorithm = returnChosenAlgorithm(asiaNet, algorithmName);
             algorithm.setPostResolutionEvidence(noFindings);
             algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
             HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
@@ -416,7 +424,7 @@ public class StochasticPropagationTest {
             EvidenceCase oneFinding = new EvidenceCase();
             oneFinding.addFinding(new Finding(X, X.getStateIndex("yes")));
 
-            algorithm = returnChosenAlgorithm(asiaNet, defaultAlgorithm);
+            algorithm = returnChosenAlgorithm(asiaNet, algorithmName);
             algorithm.setPreResolutionEvidence(oneFinding);
             algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
             results = algorithm.getPosteriorValues();

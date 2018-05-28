@@ -37,10 +37,10 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
     private EvidenceCase postResolutionEvidence;
     // Post- and pre-resolution evidence combined
-    protected EvidenceCase fusedEvidence;
-    protected List<Variable> sortedVariables;
-    protected List<Variable> variablesOfInterest;
-    protected List<Variable> variablesToSample;
+    EvidenceCase fusedEvidence;
+    List<Variable> sortedVariables;
+    private List<Variable> variablesOfInterest;
+    List<Variable> variablesToSample;
 
     // whether the algorithm stores the samples
     private boolean storingSamples;
@@ -57,7 +57,7 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
     // the propagation inside writeToXlsx method in the StochasticPropagationOutput plugin.
     private HashMap<Variable,TablePotential> lastPosteriorValues;
 
-    public StochasticPropagation(ProbNet probNet) throws NotEvaluableNetworkException {
+    StochasticPropagation(ProbNet probNet) throws NotEvaluableNetworkException {
         super(probNet);
         // Order the variables ancestrally
         this.sortedVariables = ProbNetOperations.sortTopologically(probNet, probNet.getVariables());
@@ -215,20 +215,12 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         return algorithmExecutionTime;
     }
 
-    public List<Variable> getVariablesOfInterest() {
-        return variablesOfInterest;
-    }
-
     @Override
     public void setVariablesOfInterest(List<Variable> variablesOfInterest) {
         this.variablesOfInterest = variablesOfInterest;
     }
 
     // Storage getters and setters
-    public boolean isStoringSamples() {
-        return storingSamples;
-    }
-
     public void setStoringSamples(boolean storingSamples) {
         this.storingSamples = storingSamples;
     }
@@ -236,23 +228,14 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
     public double[][] getSamples() {
         return samples;
     }
-    public void setSamples(double[][] samples) {
-        this.samples = samples;
-    }
 
 
     public int getNumPositiveSamples() {
         return numPositiveSamples;
     }
-    public void setNumPositiveSamples(int numPositiveSamples) {
-        this.numPositiveSamples = numPositiveSamples;
-    }
 
     public double getAccumulatedWeight() {
         return accumulatedWeight;
-    }
-    public void setAccumulatedWeight(double accumulatedWeight) {
-        this.accumulatedWeight = accumulatedWeight;
     }
 
     /**
@@ -260,10 +243,6 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
      */
     public double getPositiveSampleRatio() {
         return numPositiveSamples / (double) sampleSize;
-    }
-
-    public EvidenceCase getPostResolutionEvidence() {
-        return postResolutionEvidence;
     }
 
     @Override
@@ -279,7 +258,7 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         return lastPosteriorValues;
     }
 
-    public void setLastPosteriorValues(HashMap<Variable, TablePotential> lastPosteriorValues) {
+    private void setLastPosteriorValues(HashMap<Variable, TablePotential> lastPosteriorValues) {
         this.lastPosteriorValues = lastPosteriorValues;
     }
 }

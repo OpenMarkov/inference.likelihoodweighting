@@ -9,7 +9,6 @@ package org.openmarkov.inference.likelihoodWeighting;
 import org.openmarkov.core.exception.*;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.inference.tasks.Propagation;
-import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.modelUncertainty.XORShiftRandom;
@@ -34,48 +33,43 @@ public class LikelihoodWeighting extends StochasticPropagation implements Propag
         super(probNet);
     }
 
-	/**
-	 * Creates a random state of the net setting findings in its nodes and sampling the others. Then weights this
-	 * state against the evidence case stored in {@paramref evidence} (In Likelihood Weighting, this means
-	 * by conditional probabilities of evidence findings). Last, this method stores in an array the net state
-	 * (ordered by variable ancestrally) and the weight and returns it.
-	 *
-	 * @param evidence
-	 * @return a double array that includes first the samples of every sampled variable, ordered ancestrally
-	 * and last the weight of the state of the net resulting from that sample configuration.
-	 */
 	@Override
-	protected double[] getValuesAndWeight(EvidenceCase evidence) {
+	protected double[] getValuesSampledAndWeight() {
 
-        HashMap<Variable, Integer> netState = new HashMap<>();
+        // The configuration of the net, the states of all the variables
+        HashMap<Variable, Integer> configuration = new HashMap<>();
         Random randomGenerator = new XORShiftRandom();
-        double[] netStateAndWeight = new double[variablesToSample.size() + 1];
+        // The states of only the sampled variables
+        double[] valuesSampledAndWeight = new double[variablesToSample.size() + 1];
 
-        for (int indexOfVariable = 0; indexOfVariable < variablesToSample.size(); indexOfVariable++) {
-            Variable variable = variablesToSample.get(indexOfVariable);
-            if (evidence.contains(variable)) {
-                int finding = evidence.getFinding(variable).getStateIndex();
-                netState.put(variable, finding);
-                netStateAndWeight[indexOfVariable] = finding;
+        int indexOfVariableToSample = 0;
+        for (Variable variable : sortedVariables) {
 
+            // Set in the configuration the findings
+            if (fusedEvidence.contains(variable)) {
+                int finding = fusedEvidence.getFinding(variable).getStateIndex();
+                configuration.put(variable, finding);
+
+            // Set in the configuration the sampled states
             } else {
                 // Extract potential
-                Potential potential = probNet.getNode(variablesToSample.get(indexOfVariable)).getPotentials().get(0);
+                Potential potential = probNet.getNode(variable).getPotentials().get(0);
 
                 // Sample
-                int stateSampled = potential.sampleConditionedVariable(randomGenerator, netState);
-                netState.put(variable, stateSampled);
-                netStateAndWeight[indexOfVariable] = stateSampled;
+                int stateSampled = potential.sampleConditionedVariable(randomGenerator, configuration);
+                configuration.put(variable, stateSampled);
+                valuesSampledAndWeight[indexOfVariableToSample] = stateSampled;
+                indexOfVariableToSample++;
             }
         }
 
 		/// Extract potentials to compute weight
 		List<Potential> potentialsOfEvidence = new ArrayList<>();
-        List<Variable> variablesOfEvidence = evidence.getVariables();
+        List<Variable> variablesOfEvidence = fusedEvidence.getVariables();
 
 		for (Variable variable : variablesOfEvidence) {
 			try {
-				potentialsOfEvidence.addAll(probNet.getNode(variable).getPotentials());
+				potentialsOfEvidence.add(probNet.getNode(variable).getPotentials().get(0));
 			} catch (NullPointerException e) {
 				throw new NullPointerException("Variable " + variable.getName() + " has no Potential");
 			}
@@ -86,26 +80,22 @@ public class LikelihoodWeighting extends StochasticPropagation implements Propag
 		for (Potential potential : potentialsOfEvidence) {
 			// [Íñigo] Ignore potentials that belong to parentless nodes as they are constant across samples
 
-			// Don't enter if parentless evidence node with P(sample) != 0. It is rebasing the maximum weight to 1
-			// in the case of a common factor reducing every sample (parentless evidence node case).
-			if (potential.getVariables().size() > 1 || potential.getProbability(netState) == 0) {
-				weight *= potential.getProbability(netState);
+			// [Iago] It means: don't enter if parentless evidence node with P(sample) != 0. It is rebasing
+            // the maximum weight to 1 in the case of a common factor reducing every sample
+            // (parentless evidence node case).
+			if (potential.getVariables().size() > 1 || potential.getProbability(configuration) == 0) {
+				weight *= potential.getProbability(configuration);
 			}
 		}
-        netStateAndWeight[variablesToSample.size()] = weight;
+        valuesSampledAndWeight[variablesToSample.size()] = weight;
 
-		return netStateAndWeight;
+		return valuesSampledAndWeight;
 	}
 
 	@Override
-	protected List<Variable> getVariablesToSample(EvidenceCase evidence) {
-		List<Variable> variablesToSample = new ArrayList<>();
-
-		for (Variable variable : probNet.getVariables()) {
-			if (!evidence.contains(variable)) {
-				variablesToSample.add(variable);
-			}
-		}
+    public List<Variable> getVariablesToSample() {
+		List<Variable> variablesToSample = new ArrayList<>(sortedVariables);
+		variablesToSample.removeAll(fusedEvidence.getVariables());
 		return variablesToSample;
 	}
 

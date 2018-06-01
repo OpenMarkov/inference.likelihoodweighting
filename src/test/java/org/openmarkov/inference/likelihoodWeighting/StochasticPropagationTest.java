@@ -14,6 +14,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.openmarkov.core.exception.*;
 import org.openmarkov.core.model.network.*;
+import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 
 import java.util.*;
@@ -21,59 +22,63 @@ import java.util.*;
 
 import static org.junit.Assert.assertEquals;
 
-// These are here in the case MoreLikelihoodWeightingTests is implemented
-
-// import org.openmarkov.core.inference.InferenceAlgorithmBNTest;
-// import org.openmarkov.inference.variableElimination.VariableElimination;
-
-/**
- * Likelihood weighting algorithm for bayesian networks.
- /**
- * Likelihood weighting algorithm for bayesian networks.
+ /*
+ * Tests for likelihood weighting and logic sampling
  *
- * @author ibermejo
- * @author fjdiez
  * @author iagoparis
  * @version 1.0
  */
 
-/**
- * Tests for LikelihoodWeighting and LogicalSamplingClass. Detailed explanations in each test header.
- */
+// Tests for LikelihoodWeighting and LogicalSampling classes. Detailed explanations in each test header.
 public class StochasticPropagationTest {
 
-	private ProbNet defaultNet; // A default net
+	private ProbNet defaultNet;
 	private double maxError; // Maximum error allowed when comparing to exact result
-	private int SAMPLE_SIZE = 10000; // A default sample size
+	private int DEFAULT_SAMPLE_SIZE = 10000;
 
     private StochasticPropagation algorithm; // A place to put the algorithm instance that tests need
-	public enum AlgorithmName {LIKELIHOOD_WEIGHTING, LOGIC_SAMPLING}; // Possible algorithms
-	private AlgorithmName defaultAlgorithm; // The default algorithm. Change it in @Before.
+	public enum AlgorithmName {LIKELIHOOD_WEIGHTING, LOGIC_SAMPLING}; // Algorithms implemented
+	private AlgorithmName algorithmName;
 
 
-	/**
-	 * Sets a five-node net as default, a max error for stochastic deviation,
-	 * and most important, the default algorithm to use. If the programmer want to check
-	 * another algorithm, he or she should change it here.
-	 *
-	 * @throws Exception
-	 */
-	@Before public void setUp() throws Exception {
+	// Sets a five-node net as default and a max error for stochastic deviation.
+	@Before public void setUp() throws NodeNotFoundException {
 		defaultNet = ExampleNets.bigNet();
 		maxError = 2E-2;
-
-		// CHOOSE YOUR ALGORITHM:
-		defaultAlgorithm = AlgorithmName.LIKELIHOOD_WEIGHTING;
-		// defaultAlgorithm = AlgorithmName.LOGIC_SAMPLING;
 	}
 
-	/**
-	 * This subroutine applies an algorithm with name {@paramref name} to a {@paramref net}.
+    // Tests if topological sorting is working.
+    @Test
+    public void testTopologicalSorting() throws NotEvaluableNetworkException, NodeNotFoundException {
+        for (int i = 0; i < 2; i++) {
+
+            // Algorithm to use
+            algorithmName = AlgorithmName.values()[i];
+            roundByBars(algorithmName.name());
+
+            algorithm = returnChosenAlgorithm(defaultNet, algorithmName);
+            algorithm.setSampleSize(100000);
+            defaultNet.addLink(defaultNet.getNode("C"), defaultNet.getNode("B"), true);
+            List<Variable> variablesToSort = new ArrayList<Variable>();
+            variablesToSort.add(defaultNet.getVariable("B"));
+            variablesToSort.add(defaultNet.getVariable("C"));
+            variablesToSort.add(defaultNet.getVariable("D"));
+            List<Variable> sortedVariables = ProbNetOperations.sortTopologically(defaultNet, variablesToSort);
+            Assert.assertEquals(sortedVariables.get(0), defaultNet.getVariable("C"));
+            Assert.assertEquals(sortedVariables.get(1), defaultNet.getVariable("B"));
+            Assert.assertEquals(sortedVariables.get(2), defaultNet.getVariable("D"));
+            System.out.println("OK");
+        }
+    }
+
+
+	/*
+	 * This subroutine applies an algorithm with "name" to a "net".
 	 * It was made to allows the switching of algorithms through an enum.
 	 *
 	 * @param net The net suffering the algorithm.
 	 * @param name The name of the algorithm.
-	 * @return The algorithm instance
+	 * @return The algorithm instance.
 	 *
 	 * @throws NotEvaluableNetworkException when the algorithm is incompatible with the net.
 	 */
@@ -89,47 +94,63 @@ public class StochasticPropagationTest {
         }
     }
 
-	/**
-	 * Tests a net of one node. With the results the programmer can check if sampling is consistent.
-	 * It will print the propagated potentials.
+
+	/*
+	 * Tests a net of one node. It will print the propagated potentials and assert their correctness.
 	 *
 	 * @throws NotEvaluableNetworkException when the algorithm is incompatible with the net.
 	 * @throws IncompatibleEvidenceException when evidence can't be propagated by the algorithm.
-	 * @throws UnexpectedInferenceException
 	 */
 	@Test
-	public void testOneNet() throws NotEvaluableNetworkException, IncompatibleEvidenceException{
+	public void testOneNet() throws NotEvaluableNetworkException, IncompatibleEvidenceException, NodeNotFoundException, WrongCriterionException, NonProjectablePotentialException {
 
-		// Net creation
-		ProbNet oneNet = ExampleNets.oneNet();
+	    for (int i = 0; i < 2; i++) {
 
-		// No findings
-		EvidenceCase noFindings = new EvidenceCase();
+            // Algorithm to use
+            algorithmName = AlgorithmName.values()[i];
+            roundByBars(algorithmName.name());
 
-		// Propagation
-        algorithm = returnChosenAlgorithm(oneNet, defaultAlgorithm);
-        algorithm.setPostResolutionEvidence(noFindings);
-        algorithm.setSampleSize(SAMPLE_SIZE);
-        HashMap<Variable,TablePotential> results = algorithm.getPosteriorValues();
-        printResults(results);
+            // Net creation
+            ProbNet oneNet = ExampleNets.oneNet();
+
+            // No findings
+            EvidenceCase noFindings = new EvidenceCase();
+
+            // Propagation
+            algorithm = returnChosenAlgorithm(oneNet, algorithmName);
+            algorithm.setPostResolutionEvidence(noFindings);
+            algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
+            HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
+            printResults(algorithm);
+
+            // Assertion
+            Variable A = oneNet.getVariable("A");
+            assertEquals(results.get(A).values[0], 0.750001, maxError);
+            assertEquals(results.get(A).values[1], 0.249999, maxError);
+        }
 
 	}
 
 
-	/**
+	/*
 	 * Tests a net of two nodes.
 	 * First without evidence and then with two different evidence cases.
-	 * It will print the propagated potentials for each case, and the programmer must see if they are correct.
+	 * It will print the propagated potentials and assert their correctness.
 	 *
 	 * @throws NotEvaluableNetworkException when the algorithm is incompatible with the net.
 	 * @throws IncompatibleEvidenceException when evidence can't be propagated by the algorithm.
-	 * @throws UnexpectedInferenceException
 	 * @throws NodeNotFoundException
 	 * @throws InvalidStateException when the state from the evidence is wrong.
 	 */
 	@Test
 	public void testTwoNet() throws NotEvaluableNetworkException, IncompatibleEvidenceException, NodeNotFoundException,
-             InvalidStateException {
+            InvalidStateException {
+
+	    for (int i = 0; i < 2; i++) {
+
+            // Algorithm to use
+            algorithmName = AlgorithmName.values()[i];
+            roundByBars(algorithmName.name());
 
 		// Net creation
 		ProbNet twoNet = ExampleNets.twoNet();
@@ -156,29 +177,60 @@ public class StochasticPropagationTest {
 
         // Propagation
         for (EvidenceCase findings : findingCases) {
-            algorithm = returnChosenAlgorithm(twoNet, AlgorithmName.LOGIC_SAMPLING);
+            algorithm = returnChosenAlgorithm(twoNet, algorithmName);
+            algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
             algorithm.setPostResolutionEvidence(findings);
-            algorithm.setSampleSize(SAMPLE_SIZE);
             HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
-			printResults(results);
+            printResults(algorithm);
+
+            // Assertions
+            if (findings.equals(noFindings)) {
+                Variable A = twoNet.getVariable("A");
+                assertEquals(results.get(A).values[0], 0.5, maxError);
+                assertEquals(results.get(A).values[1], 0.5, maxError);
+
+                Variable B = twoNet.getVariable("B");
+                assertEquals(results.get(B).values[0], 0.515, maxError);
+                assertEquals(results.get(B).values[1], 0.485, maxError);
+
+            } else if (findings.equals(oneFinding)) {
+                Variable A = twoNet.getVariable("A");
+                assertEquals(results.get(A).values[0], 0.072, maxError);
+                assertEquals(results.get(A).values[1], 0.928, maxError);
+
+            } else if (findings.equals(oneOtherFinding)) {
+
+                Variable B = twoNet.getVariable("B");
+                assertEquals(results.get(B).values[0], 0.1, maxError);
+                assertEquals(results.get(B).values[1], 0.9, maxError);
+
+            }
+        }
+
+
 		}
 
 	}
 
 
-	/**
+	/*
 	 * Tests a net of five nodes. Check its structure in the links section of ExampleNets.bigNet().
-	 * First without evidence and then with three different evidence cases, varying the number of finfings.
-	 * It will print the propagated potentials for each case and the programmer must see if they are correct.
+	 * First without evidence and then with three different evidence cases, varying the number of findings.
+	 * It will print the propagated potentials and assert their correctness.
 	 *
 	 * @throws NotEvaluableNetworkException when the algorithm is incompatible with the net.
 	 * @throws IncompatibleEvidenceException when evidence can't be propagated by the algorithm.
-	 * @throws NodeNotFoundException
 	 * @throws InvalidStateException when the state from the evidence is wrong.
 	 */
 	@Test
 	public void testBigNet() throws NotEvaluableNetworkException, IncompatibleEvidenceException,
-			NodeNotFoundException, InvalidStateException {
+            NodeNotFoundException, InvalidStateException {
+
+        for (int i = 0; i < 2; i++) {
+
+            // Algorithm to use
+            algorithmName = AlgorithmName.values()[i];
+            roundByBars(algorithmName.name());
 
 		// Net creation
 		ProbNet bigNet = ExampleNets.bigNet();
@@ -212,148 +264,216 @@ public class StochasticPropagationTest {
 
 		// Propagation
         for (EvidenceCase findings : findingCases) {
-            algorithm = returnChosenAlgorithm(bigNet, defaultAlgorithm);
+            algorithm = returnChosenAlgorithm(bigNet, algorithmName);
             algorithm.setPostResolutionEvidence(findings);
-            algorithm.setSampleSize(1000000);
+            algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
             algorithm.setStoringSamples(true);
             HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
-            printResults(results);
+            printResults(algorithm);
+
+            // Assertions
+            if (findings.equals(noFindings)) {
+                Variable A = bigNet.getVariable("A");
+                assertEquals(results.get(A).values[0], 0.5, maxError);
+                assertEquals(results.get(A).values[1], 0.5, maxError);
+
+                Variable B = bigNet.getVariable("B");
+                assertEquals(results.get(B).values[0], 0.55, maxError);
+                assertEquals(results.get(B).values[1], 0.45, maxError);
+
+                Variable C = bigNet.getVariable("C");
+                assertEquals(results.get(C).values[0], 0.575, maxError);
+                assertEquals(results.get(C).values[1], 0.425, maxError);
+
+                Variable D = bigNet.getVariable("D");
+                assertEquals(results.get(D).values[0], 0.625, maxError);
+                assertEquals(results.get(D).values[1], 0.375, maxError);
+
+                Variable E = bigNet.getVariable("E");
+                assertEquals(results.get(E).values[0], 0.601, maxError);
+                assertEquals(results.get(E).values[1], 0.399, maxError);
+
+            } else if (findings.equals(oneFinding)) {
+                Variable B = bigNet.getVariable("B");
+                assertEquals(results.get(B).values[0], 0.3, maxError);
+                assertEquals(results.get(B).values[1], 0.7, maxError);
+
+                Variable C = bigNet.getVariable("C");
+                assertEquals(results.get(C).values[0], 0.4, maxError);
+                assertEquals(results.get(C).values[1], 0.6, maxError);
+
+                Variable D = bigNet.getVariable("D");
+                assertEquals(results.get(D).values[0], 0.757, maxError);
+                assertEquals(results.get(D).values[1], 0.243, maxError);
+
+                Variable E = bigNet.getVariable("E");
+                assertEquals(results.get(E).values[0], 0.54, maxError);
+                assertEquals(results.get(E).values[1], 0.46, maxError);
+
+
+            } else if (findings.equals(twoFindings)) {
+                Variable A = bigNet.getVariable("A");
+                assertEquals(results.get(A).values[0], 0.728, maxError);
+                assertEquals(results.get(A).values[1], 0.272, maxError);
+
+                Variable B = bigNet.getVariable("B");
+                assertEquals(results.get(B).values[0], 0.951, maxError);
+                assertEquals(results.get(B).values[1], 0.049, maxError);
+
+                Variable C = bigNet.getVariable("C");
+                assertEquals(results.get(C).values[0], 0.723, maxError);
+                assertEquals(results.get(C).values[1], 0.277, maxError);
+
+            } else if (findings.equals(threeFindings)) {
+                Variable B = bigNet.getVariable("B");
+                assertEquals(results.get(B).values[0], 0.3, maxError);
+                assertEquals(results.get(B).values[1], 0.7, maxError);
+
+                Variable D = bigNet.getVariable("D");
+                assertEquals(results.get(D).values[0], 0.813, maxError);
+                assertEquals(results.get(D).values[1], 0.187, maxError);
+
+            }
+        }
         }
 
 	}
 
 
-	/**
+	/*
 	 * Tests the Asia net, a net about diseases that you may have brought from Asia.
 	 * Check its structure in the links section of ExampleNets.asiaNet().
 	 *
 	 * There are a test without evidence and then with one evidence case.
-	 * This time the programmer doesn't have to check anything. The assertions check the results for you.
-	 *
-	 * Anyways, it will print the propagated potentials for each case.
+	 * It will print the propagated potentials and assert their correctness.
 	 *
 	 * @throws NotEvaluableNetworkException when the algorithm is incompatible with the net.
 	 * @throws IncompatibleEvidenceException when evidence can't be propagated by the algorithm.
-	 * @throws UnexpectedInferenceException
-	 * @throws NodeNotFoundException
 	 * @throws InvalidStateException when the state from the evidence is wrong.
 	 */
 	@Test
 	public void testAsiaNet() throws NotEvaluableNetworkException, IncompatibleEvidenceException,
-			UnexpectedInferenceException, NodeNotFoundException, InvalidStateException {
+            NodeNotFoundException, InvalidStateException {
 
-		// Net creation
-		ProbNet asiaNet = ExampleNets.buildBN_asia_java();
+        for (int i = 0; i < 2; i++) {
 
-        // No findings
-        EvidenceCase noFindings = new EvidenceCase();
+            // Algorithm to use
+            algorithmName = AlgorithmName.values()[i];
+            roundByBars(algorithmName.name());
 
-        // Because of the assertions, each algorithm run must be explicitly before
-        algorithm = returnChosenAlgorithm(asiaNet, defaultAlgorithm);
-        algorithm.setPostResolutionEvidence(noFindings);
-        algorithm.setSampleSize(SAMPLE_SIZE);
-        HashMap<Variable,TablePotential> results = algorithm.getPosteriorValues();
-        printResults(results);
+            // Net creation
+            ProbNet asiaNet = ExampleNets.buildBN_asia_java();
 
-		// Check probabilities
+            // No findings
+            EvidenceCase noFindings = new EvidenceCase();
 
-        // AsiaNet variables for reference
-        List<Variable> variables = asiaNet.getVariables();
+            // Because of the assertions, each algorithm run must be explicitly before
+            algorithm = returnChosenAlgorithm(asiaNet, algorithmName);
+            algorithm.setPostResolutionEvidence(noFindings);
+            algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
+            HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
+            printResults(algorithm);
 
-		Variable A = asiaNet.getVariable("VisitToAsia");
-		TablePotential tpA = results.get(A);
-		assertEquals(tpA.values[0], 0.9900, maxError);
-		assertEquals(tpA.values[1], 0.0100, maxError);
+            // Check probabilities
 
-		Variable S = asiaNet.getVariable("Smoker");
-		TablePotential tpS = results.get(S);
-		assertEquals(tpS.values[0], 0.5, maxError);
-		assertEquals(tpS.values[1], 0.5, maxError);
+            // AsiaNet variables for reference
+            List<Variable> variables = asiaNet.getVariables();
 
-		Variable T = asiaNet.getVariable("Tuberculosis");
-		TablePotential tpT = results.get(T);
-		assertEquals(tpT.values[0], 0.9896, maxError);
-		assertEquals(tpT.values[1], 0.0104, maxError);
+            Variable A = asiaNet.getVariable("VisitToAsia");
+            TablePotential tpA = results.get(A);
+            assertEquals(tpA.values[0], 0.9900, maxError);
+            assertEquals(tpA.values[1], 0.0100, maxError);
 
-		Variable L = asiaNet.getVariable("LungCancer");
-		TablePotential tpL = results.get(L);
-		assertEquals(tpL.values[0], 0.945, maxError);
-		assertEquals(tpL.values[1], 0.055, maxError);
+            Variable S = asiaNet.getVariable("Smoker");
+            TablePotential tpS = results.get(S);
+            assertEquals(tpS.values[0], 0.5, maxError);
+            assertEquals(tpS.values[1], 0.5, maxError);
 
-		Variable B = asiaNet.getVariable("Bronchitis");
-		TablePotential tpB = results.get(B);
-		assertEquals(tpB.values[0], 0.55, maxError);
-		assertEquals(tpB.values[1], 0.45, maxError);
+            Variable T = asiaNet.getVariable("Tuberculosis");
+            TablePotential tpT = results.get(T);
+            assertEquals(tpT.values[0], 0.9896, maxError);
+            assertEquals(tpT.values[1], 0.0104, maxError);
 
-		Variable E = asiaNet.getVariable("TuberculosisOrCancer");
-		TablePotential tpE = results.get(E);
-		assertEquals(tpE.values[0], 0.935172, maxError);
-		assertEquals(tpE.values[1], 0.064828, maxError);
+            Variable L = asiaNet.getVariable("LungCancer");
+            TablePotential tpL = results.get(L);
+            assertEquals(tpL.values[0], 0.945, maxError);
+            assertEquals(tpL.values[1], 0.055, maxError);
 
-		Variable X = asiaNet.getVariable("X-ray");
-		TablePotential tpX = results.get(X);
-		assertEquals(tpX.values[0], 0.8897096, maxError);
-		assertEquals(tpX.values[1], 0.1102904, maxError);
+            Variable B = asiaNet.getVariable("Bronchitis");
+            TablePotential tpB = results.get(B);
+            assertEquals(tpB.values[0], 0.55, maxError);
+            assertEquals(tpB.values[1], 0.45, maxError);
 
-		Variable D = asiaNet.getVariable("Dyspnea");
-		TablePotential tpD = results.get(D);
-		assertEquals(tpD.values[0], 0.5640294, maxError);
-		assertEquals(tpD.values[1], 0.4359706, maxError);
+            Variable E = asiaNet.getVariable("TuberculosisOrCancer");
+            TablePotential tpE = results.get(E);
+            assertEquals(tpE.values[0], 0.935172, maxError);
+            assertEquals(tpE.values[1], 0.064828, maxError);
+
+            Variable X = asiaNet.getVariable("X-ray");
+            TablePotential tpX = results.get(X);
+            assertEquals(tpX.values[0], 0.8897096, maxError);
+            assertEquals(tpX.values[1], 0.1102904, maxError);
+
+            Variable D = asiaNet.getVariable("Dyspnea");
+            TablePotential tpD = results.get(D);
+            assertEquals(tpD.values[0], 0.5640294, maxError);
+            assertEquals(tpD.values[1], 0.4359706, maxError);
 
 
+            // One finding: X_Ray = yes
+            EvidenceCase oneFinding = new EvidenceCase();
+            oneFinding.addFinding(new Finding(X, X.getStateIndex("yes")));
 
-		// One finding: X_Ray = yes
-		EvidenceCase oneFinding = new EvidenceCase();
-		oneFinding.addFinding(new Finding(X,  X.getStateIndex("yes")));
+            algorithm = returnChosenAlgorithm(asiaNet, algorithmName);
+            algorithm.setPreResolutionEvidence(oneFinding);
+            algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
+            results = algorithm.getPosteriorValues();
+            printResults(algorithm);
 
-        algorithm = returnChosenAlgorithm(asiaNet, defaultAlgorithm);
-        algorithm.setPreResolutionEvidence(oneFinding);
-        algorithm.setSampleSize(SAMPLE_SIZE);
-        results = algorithm.getPosteriorValues();
-        printResults(results);
+            // Check probabilities
 
-        // Check probabilities
+            // Variable A: "VisitToAsia"
+            tpA = results.get(A);
+            assertEquals(tpA.values[0], 0.9868, maxError);
+            assertEquals(tpA.values[1], 0.0132, maxError);
 
-		// Variable A: "VisitToAsia"
-		tpA = results.get(A);
-		assertEquals(tpA.values[0], 0.9868, maxError);
-		assertEquals(tpA.values[1], 0.0132, maxError);
+            // Variable S: "Smoker"
+            tpS = results.get(S);
+            assertEquals(tpS.values[0], 0.3122, maxError);
+            assertEquals(tpS.values[1], 0.6878, maxError);
 
-		// Variable S: "Smoker"
-		tpS = results.get(S);
-		assertEquals(tpS.values[0], 0.3122, maxError);
-		assertEquals(tpS.values[1], 0.6878, maxError);
+            // Variable T: "Tuberculosis"
+            tpT = results.get(T);
+            assertEquals(tpT.values[0], 0.9076, maxError);
+            assertEquals(tpT.values[1], 0.0924, maxError);
 
-		// Variable T: "Tuberculosis"
-		tpT = results.get(T);
-		assertEquals(tpT.values[0], 0.9076, maxError);
-		assertEquals(tpT.values[1], 0.0924, maxError);
+            // Variable L: "LungCancer"
+            tpL = results.get(L);
+            assertEquals(tpL.values[0], 0.5113, maxError);
+            assertEquals(tpL.values[1], 0.4887, maxError);
 
-		// Variable L: "LungCancer"
-		tpL = results.get(L);
-		assertEquals(tpL.values[0], 0.5113, maxError);
-		assertEquals(tpL.values[1], 0.4887, maxError);
+            // Variable B: "Bronchitis"
+            tpB = results.get(B);
+            assertEquals(tpB.values[0], 0.4937, maxError);
+            assertEquals(tpB.values[1], 0.5063, maxError);
 
-		// Variable B: "Bronchitis"
-		tpB = results.get(B);
-		assertEquals(tpB.values[0], 0.4937, maxError);
-		assertEquals(tpB.values[1], 0.5063, maxError);
+            // Variable E: "TuberculosisOrCancer"
+            tpE = results.get(E);
+            assertEquals(tpE.values[0], 0.4240, maxError);
+            assertEquals(tpE.values[1], 0.5760, maxError);
 
-		// Variable E: "TuberculosisOrCancer"
-		tpE = results.get(E);
-		assertEquals(tpE.values[0], 0.4240, maxError);
-		assertEquals(tpE.values[1], 0.5760, maxError);
-
-		// Variable D: "Dyspnea"
-		tpD = results.get(D);
-		assertEquals(tpD.values[0], 0.3592, maxError);
-		assertEquals(tpD.values[1], 0.6408, maxError);
+            // Variable D: "Dyspnea"
+            tpD = results.get(D);
+            assertEquals(tpD.values[0], 0.3592, maxError);
+            assertEquals(tpD.values[1], 0.6408, maxError);
+        }
 
 
 
 	}
 
-	private void printResults(HashMap<Variable,TablePotential> results) {
+    // Nicely print to standard output the posterior values
+	private void printResults(StochasticPropagation algorithm) {
 
 		// Nested class to compare variable's names and order them
 		class VariableNameOrder implements Comparator<Variable> {
@@ -365,72 +485,57 @@ public class StochasticPropagationTest {
 		}
 
 		// Ordering
-		TreeMap<Variable, TablePotential> orderedLwInferenceResult = new TreeMap<>(new VariableNameOrder());
-		orderedLwInferenceResult.putAll(results);
+		TreeMap<Variable, TablePotential> orderedPropagationResult = new TreeMap<>(new VariableNameOrder());
+		orderedPropagationResult.putAll(algorithm.getLastPosteriorValues());
+		// Put evidence variables
+        for (Variable variable : algorithm.fusedEvidence.getVariables()) {
+
+            TablePotential potential = new TablePotential(PotentialRole.JOINT_PROBABILITY, variable);
+            int finding = algorithm.fusedEvidence.getState(variable);
+
+            double[] potentialValues = new double[variable.getStates().length];
+            potentialValues[finding] = 1;
+            potential.values = potentialValues;
+
+            orderedPropagationResult.put(variable, potential);
+        }
 
 		// Printing
-		for (Map.Entry<Variable, TablePotential> node : orderedLwInferenceResult.entrySet()) {
+        System.out.println("Samples: " + algorithm.getSampleSize());
+        System.out.println();
+
+		for (Map.Entry<Variable, TablePotential> node : orderedPropagationResult.entrySet()) {
 
 			String key = node.getKey().toString();
 			String value = node.getValue().toString();
-			System.out.println(key + " " + value);
-
-			// If likelihoodWeighting or LogicSampling, print more data
-
-			System.out.println(algorithm.getNumPositiveSamples());
-			System.out.println(algorithm.getPositiveSampleRatio());
+			System.out.println(key + "   " + value);
 
 		}
 		System.out.println();
 	}
 
-	/**
-	 * Auxiliary method that prints nicely a matrix of doubles to standard output.
-	 *
-	 * @param matrix A double[][] array.
-	 */
-	public static void matrixPrettyPrint(double[][] matrix) {
-		int rows, columns; // size of the matrix in column and rows
-		rows = matrix.length;
-		columns = matrix[0].length;
+    /*
+     * Prints a string like:
+     * ----------
+     * - string -
+     * ----------
+     */
+    public void roundByBars(String string) {
 
-		System.out.println();
-		for (int row = 0; row < rows; row++) {
-			System.out.print("  |");
-			for (int column = 0; column < columns; column++) {
-				// print each element formated to create pretty columns
-				if (column == 0) {
-					System.out.printf("%4.2f", matrix[row][column]);
-				} else {
-					System.out.printf("%5.2f", matrix[row][column]);
-				}
-			}
-			System.out.println("  |"); // pretty matrix bounds
-		}
-		System.out.println();
-	} // end matrixPrettyPrint
+        // Top bar
+        for (int i = 0; i < string.length() + 3; i++) {
+            System.out.print("-");
+        }
+        System.out.println("-");
 
-	/**
-	 * Tests if topological sorting is working.
-	 *
-	 * @throws Exception
-	 */
-	@Test
-	public void testTopologicalSorting() throws Exception {
-		algorithm = returnChosenAlgorithm(defaultNet, defaultAlgorithm);
-		algorithm.setSampleSize(100000);
-		defaultNet.addLink(defaultNet.getNode("C"), defaultNet.getNode("B"), true);
-		List<Variable> variablesToSort = new ArrayList<Variable>();
-		variablesToSort.add(defaultNet.getVariable("B"));
-		variablesToSort.add(defaultNet.getVariable("C"));
-		variablesToSort.add(defaultNet.getVariable("D"));
-		List<Variable> sortedVariables = ProbNetOperations.sortTopologically(defaultNet, variablesToSort);
-		Assert.assertEquals(sortedVariables.get(0), defaultNet.getVariable("C"));
-		Assert.assertEquals(sortedVariables.get(1), defaultNet.getVariable("B"));
-		Assert.assertEquals(sortedVariables.get(2), defaultNet.getVariable("D"));
-	}
+        // String
+        System.out.println("- " + string + " -");
 
-
-
+        // Bottom bar
+        for (int i = 0; i < string.length() + 3; i++) {
+            System.out.print("-");
+        }
+        System.out.println("-");
+    }
 
 }

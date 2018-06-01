@@ -9,7 +9,6 @@ package org.openmarkov.inference.likelihoodWeighting;
 import org.openmarkov.core.exception.*;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.inference.tasks.Propagation;
-import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.modelUncertainty.XORShiftRandom;
@@ -34,54 +33,55 @@ public class LogicSampling extends StochasticPropagation implements Propagation 
 		super(probNet);
 	}
 
-	/**
-	 * In the sampled states table, if evidence variable has not been sampled, this method sets the findings instead.
-	 * Since Logic Sampling samples evidence variable, this polymorph does <b>nothing</b>.
-	 */
-	@Override
-	protected void setEvidenceInPosteriorValuesIfNotSampled(HashMap<Variable, Integer> sampledStateIndexes,
-															EvidenceCase evidence) {
-	}
+    /**
+     * Creates a random state of the net sampling every node. Then weights this state against the evidence case
+     * stored in {@code evidence} (In Logic Sampling, matching sampled evidence variable with the findings.)
+     * Last, stores in an array the net state (ordered by variable ancestrally) and the weight and returns it.
+     *
+     *
+     * @return a double array that includes first the samples of every sampled variable, ordered ancestrally
+     * and last the weight of the state of the net resulting from that sample configuration.
+     */
+    @Override
+    protected double[] getValuesSampledAndWeight() {
 
-	/**
-	 * Weights the sampling case defined by {@paramref sampledStateIndexes} with the evidence {@paramref evidence}.
-	 * That is, in Logic Sampling, matching sampled evidence variable with the findings.
-	 *
-	 * @param sampledStateIndexes a list with a sampled state for each variable (stored as an index).
-	 * @param evidence the EvidenceCase that holds the findings to apply.
-	 * @return the (1-0) weight.
-	 */
-	@Override
-	protected double weight(HashMap<Variable, Integer> sampledStateIndexes, EvidenceCase evidence){
-		List<Variable> variablesOfEvidence = evidence.getVariables();
+        HashMap<Variable, Integer> netState = new HashMap<>();
+        Random randomGenerator = new XORShiftRandom();
+        double[] valuesAndWeight = new double[variablesToSample.size() + 1];
 
-		// Logic sampling specific
-		HashMap<Variable, Integer> findings = new HashMap<Variable, Integer>();
+        for (int indexOfVariable = 0; indexOfVariable < variablesToSample.size(); indexOfVariable++) {
 
-		/// Assign to each evidence variable the state index of its finding
-		for (Variable variable : variablesOfEvidence) {
-			findings.put(variable, evidence.getFinding(variable).getStateIndex());
-		}
+            // Extract potential
+            Potential potential = probNet.getNode(variablesToSample.get(indexOfVariable)).getPotentials().get(0);
 
-		// Weight sampling according to Logic Sampling
-		double weight = 1.0;
-		for (Variable variable : variablesOfEvidence) {
-			if (!sampledStateIndexes.get(variable).equals(findings.get(variable))) {
-				weight = 0;
-			}
-		}
-		return weight;
-	}
+            // Sample
+            int stateSampled = potential.sampleConditionedVariable(randomGenerator, netState);
+            netState.put(potential.getVariable(0), stateSampled);
+            valuesAndWeight[indexOfVariable] = stateSampled;
+        }
 
-	/**
-	 * Variables to sample are that of interest for Logic Sampling algorithm.
-	 *
-	 * @param variablesOfInterest
-	 * @param evidence The findings.
-	 * @return the variables that must be sampled.
-	 */
-	protected List<Variable> getVariablesToSample(List<Variable> variablesOfInterest, EvidenceCase evidence) {
-		return variablesOfInterest;
+        // List of findings
+
+        // Weight matching sampled evidence variable with the findings
+        List<Variable> variablesOfEvidence = fusedEvidence.getVariables();
+        double weight = 1.0;
+        for (Variable variable : variablesOfEvidence) {
+
+            Integer finding = fusedEvidence.getFinding(variable).getStateIndex();
+            if (!netState.get(variable).equals(finding)) {
+                weight = 0;
+                break;
+            }
+
+        }
+        valuesAndWeight[variablesToSample.size()] = weight;
+
+        return valuesAndWeight;
+    }
+
+    @Override
+    public List<Variable> getVariablesToSample() {
+		return sortedVariables;
 	}
 
 }

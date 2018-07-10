@@ -147,10 +147,6 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         // If a seed was set, use it
         if (seed != null) {
             randomGenerator.setSeed(seed);
-            System.out.println("I'm in: " + seed);
-            for (int i = 0; i < 10; i++) {
-                System.out.println(randomGenerator.nextDouble());
-            }
         }
 
         // sample and store the results

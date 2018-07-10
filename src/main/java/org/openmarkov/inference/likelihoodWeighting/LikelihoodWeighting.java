@@ -38,7 +38,6 @@ public class LikelihoodWeighting extends StochasticPropagation implements Propag
 
         // The configuration of the net, the states of all the variables
         HashMap<Variable, Integer> configuration = new HashMap<>();
-        Random randomGenerator = new XORShiftRandom();
         // The states of only the sampled variables
         double[] valuesSampledAndWeight = new double[variablesToSample.size() + 1];
 

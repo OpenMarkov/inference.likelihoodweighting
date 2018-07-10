@@ -14,6 +14,7 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.constraint.PNConstraint;
+import org.openmarkov.core.model.network.modelUncertainty.XORShiftRandom;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.type.BayesianNetworkType;
@@ -34,6 +35,9 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
     private static final int DEFAULT_SAMPLE_SIZE = 10000; // Default sample size
     private int sampleSize;
+
+    Random randomGenerator;
+    Long seed;
 
     private EvidenceCase postResolutionEvidence;
     // Post- and pre-resolution evidence combined
@@ -57,6 +61,7 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
     // the propagation inside writeToXlsx method in the StochasticPropagationOutput plugin.
     private HashMap<Variable,TablePotential> lastPosteriorValues;
 
+
     StochasticPropagation(ProbNet probNet) throws NotEvaluableNetworkException {
         super(probNet);
         // Order the variables ancestrally
@@ -65,6 +70,7 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         this.sampleSize = DEFAULT_SAMPLE_SIZE;
         this.postResolutionEvidence = new EvidenceCase();
         this.storingSamples = false;
+        this.seed = null;
     }
 
     @Override
@@ -136,6 +142,16 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         double[] valuesSampledAndWeight;
         // weight of the sample
         double weight;
+
+        randomGenerator = new XORShiftRandom();
+        // If a seed was set, use it
+        if (seed != null) {
+            randomGenerator.setSeed(seed);
+            System.out.println("I'm in: " + seed);
+            for (int i = 0; i < 10; i++) {
+                System.out.println(randomGenerator.nextDouble());
+            }
+        }
 
         // sample and store the results
         // for each sample...
@@ -209,6 +225,10 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
     public int getSampleSize() {
         return sampleSize;
+    }
+
+    public void setSeed(Long seed) {
+        this.seed = seed;
     }
 
     public double getAlgorithmExecutionTime() {

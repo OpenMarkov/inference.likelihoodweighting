@@ -46,7 +46,7 @@ public class LogicSampling extends StochasticPropagation implements Propagation 
     protected double[] getValuesSampledAndWeight() {
 
         HashMap<Variable, Integer> netState = new HashMap<>();
-        Random randomGenerator = new XORShiftRandom();
+
         double[] valuesAndWeight = new double[variablesToSample.size() + 1];
 
         for (int indexOfVariable = 0; indexOfVariable < variablesToSample.size(); indexOfVariable++) {

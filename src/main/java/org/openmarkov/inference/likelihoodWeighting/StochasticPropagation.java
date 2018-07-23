@@ -6,6 +6,8 @@
  */
 package org.openmarkov.inference.likelihoodWeighting;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.openmarkov.core.exception.*;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.tasks.Propagation;
@@ -32,6 +34,8 @@ import java.util.*;
  */
 
 public abstract class StochasticPropagation extends InferenceAlgorithm implements Propagation {
+
+    protected Logger logger;
 
     private static final int DEFAULT_SAMPLE_SIZE = 10000; // Default sample size
     private int sampleSize;
@@ -64,6 +68,7 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
     StochasticPropagation(ProbNet probNet) throws NotEvaluableNetworkException {
         super(probNet);
+        this.logger = LogManager.getLogger(StochasticPropagation.class.getName());
         // Order the variables ancestrally
         this.sortedVariables = ProbNetOperations.sortTopologically(probNet, probNet.getVariables());
         this.variablesOfInterest = new ArrayList<>(sortedVariables);
@@ -179,6 +184,7 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         }
 
         if (accumulatedWeight == 0) {
+            logger.warn("All stochastic propagation samples have been weighed as 0");
             throw new IncompatibleEvidenceException("All samples have been weighted as 0.");
         }
 

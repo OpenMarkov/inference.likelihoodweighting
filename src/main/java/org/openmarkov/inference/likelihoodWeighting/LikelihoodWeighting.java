@@ -70,6 +70,7 @@ public class LikelihoodWeighting extends StochasticPropagation implements Propag
 			try {
 				potentialsOfEvidence.add(probNet.getNode(variable).getPotentials().get(0));
 			} catch (NullPointerException e) {
+			    logger.error("Variable " + variable.getName() + " has no Potential");
 				throw new NullPointerException("Variable " + variable.getName() + " has no Potential");
 			}
 		}

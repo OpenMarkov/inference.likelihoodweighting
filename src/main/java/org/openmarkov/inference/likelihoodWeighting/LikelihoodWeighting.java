@@ -38,7 +38,6 @@ public class LikelihoodWeighting extends StochasticPropagation implements Propag
 
         // The configuration of the net, the states of all the variables
         HashMap<Variable, Integer> configuration = new HashMap<>();
-        Random randomGenerator = new XORShiftRandom();
         // The states of only the sampled variables
         double[] valuesSampledAndWeight = new double[variablesToSample.size() + 1];
 
@@ -71,6 +70,7 @@ public class LikelihoodWeighting extends StochasticPropagation implements Propag
 			try {
 				potentialsOfEvidence.add(probNet.getNode(variable).getPotentials().get(0));
 			} catch (NullPointerException e) {
+			    logger.error("Variable " + variable.getName() + " has no Potential");
 				throw new NullPointerException("Variable " + variable.getName() + " has no Potential");
 			}
 		}

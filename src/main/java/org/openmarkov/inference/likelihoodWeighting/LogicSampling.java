@@ -35,7 +35,7 @@ public class LogicSampling extends StochasticPropagation implements Propagation 
 
     /**
      * Creates a random state of the net sampling every node. Then weights this state against the evidence case
-     * stored in {@paramref evidence} (In Logic Sampling, matching sampled evidence variable with the findings.)
+     * stored in {@code evidence} (In Logic Sampling, matching sampled evidence variable with the findings.)
      * Last, stores in an array the net state (ordered by variable ancestrally) and the weight and returns it.
      *
      *
@@ -46,7 +46,7 @@ public class LogicSampling extends StochasticPropagation implements Propagation 
     protected double[] getValuesSampledAndWeight() {
 
         HashMap<Variable, Integer> netState = new HashMap<>();
-        Random randomGenerator = new XORShiftRandom();
+
         double[] valuesAndWeight = new double[variablesToSample.size() + 1];
 
         for (int indexOfVariable = 0; indexOfVariable < variablesToSample.size(); indexOfVariable++) {

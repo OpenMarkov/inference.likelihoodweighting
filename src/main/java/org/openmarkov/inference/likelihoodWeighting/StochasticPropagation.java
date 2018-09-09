@@ -6,6 +6,8 @@
  */
 package org.openmarkov.inference.likelihoodWeighting;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.openmarkov.core.exception.*;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.tasks.Propagation;
@@ -14,6 +16,7 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.constraint.PNConstraint;
+import org.openmarkov.core.model.network.modelUncertainty.XORShiftRandom;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.type.BayesianNetworkType;
@@ -32,8 +35,13 @@ import java.util.*;
 
 public abstract class StochasticPropagation extends InferenceAlgorithm implements Propagation {
 
+    protected Logger logger;
+
     private static final int DEFAULT_SAMPLE_SIZE = 10000; // Default sample size
     private int sampleSize;
+
+    Random randomGenerator;
+    Long seed;
 
     private EvidenceCase postResolutionEvidence;
     // Post- and pre-resolution evidence combined
@@ -57,14 +65,17 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
     // the propagation inside writeToXlsx method in the StochasticPropagationOutput plugin.
     private HashMap<Variable,TablePotential> lastPosteriorValues;
 
+
     StochasticPropagation(ProbNet probNet) throws NotEvaluableNetworkException {
         super(probNet);
+        this.logger = LogManager.getLogger(StochasticPropagation.class.getName());
         // Order the variables ancestrally
         this.sortedVariables = ProbNetOperations.sortTopologically(probNet, probNet.getVariables());
         this.variablesOfInterest = new ArrayList<>(sortedVariables);
         this.sampleSize = DEFAULT_SAMPLE_SIZE;
         this.postResolutionEvidence = new EvidenceCase();
         this.storingSamples = false;
+        this.seed = null;
     }
 
     @Override
@@ -137,6 +148,12 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         // weight of the sample
         double weight;
 
+        randomGenerator = new XORShiftRandom();
+        // If a seed was set, use it
+        if (seed != null) {
+            randomGenerator.setSeed(seed);
+        }
+
         // sample and store the results
         // for each sample...
         for (int sampleIndex = 0; sampleIndex < sampleSize; sampleIndex++) {
@@ -167,6 +184,7 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
         }
 
         if (accumulatedWeight == 0) {
+            logger.warn("All stochastic propagation samples have been weighed as 0");
             throw new IncompatibleEvidenceException("All samples have been weighted as 0.");
         }
 
@@ -209,6 +227,10 @@ public abstract class StochasticPropagation extends InferenceAlgorithm implement
 
     public int getSampleSize() {
         return sampleSize;
+    }
+
+    public void setSeed(Long seed) {
+        this.seed = seed;
     }
 
     public double getAlgorithmExecutionTime() {

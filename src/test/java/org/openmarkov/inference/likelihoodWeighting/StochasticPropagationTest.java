@@ -35,6 +35,7 @@ public class StochasticPropagationTest {
 	private ProbNet defaultNet;
 	private double maxError; // Maximum error allowed when comparing to exact result
 	private int DEFAULT_SAMPLE_SIZE = 10000;
+	private long seed = 10071856; // Tesla was born
 
     private StochasticPropagation algorithm; // A place to put the algorithm instance that tests need
 	public enum AlgorithmName {LIKELIHOOD_WEIGHTING, LOGIC_SAMPLING}; // Algorithms implemented
@@ -57,7 +58,6 @@ public class StochasticPropagationTest {
             roundByBars(algorithmName.name());
 
             algorithm = returnChosenAlgorithm(defaultNet, algorithmName);
-            algorithm.setSampleSize(100000);
             defaultNet.addLink(defaultNet.getNode("C"), defaultNet.getNode("B"), true);
             List<Variable> variablesToSort = new ArrayList<Variable>();
             variablesToSort.add(defaultNet.getVariable("B"));
@@ -120,6 +120,7 @@ public class StochasticPropagationTest {
             algorithm = returnChosenAlgorithm(oneNet, algorithmName);
             algorithm.setPostResolutionEvidence(noFindings);
             algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
+            algorithm.setSeed(seed);
             HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
             printResults(algorithm);
 
@@ -179,6 +180,7 @@ public class StochasticPropagationTest {
         for (EvidenceCase findings : findingCases) {
             algorithm = returnChosenAlgorithm(twoNet, algorithmName);
             algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
+            algorithm.setSeed(seed);
             algorithm.setPostResolutionEvidence(findings);
             HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
             printResults(algorithm);
@@ -267,7 +269,7 @@ public class StochasticPropagationTest {
             algorithm = returnChosenAlgorithm(bigNet, algorithmName);
             algorithm.setPostResolutionEvidence(findings);
             algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
-            algorithm.setStoringSamples(true);
+            algorithm.setSeed(seed);
             HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
             printResults(algorithm);
 
@@ -371,6 +373,7 @@ public class StochasticPropagationTest {
             algorithm = returnChosenAlgorithm(asiaNet, algorithmName);
             algorithm.setPostResolutionEvidence(noFindings);
             algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
+            algorithm.setSeed(seed);
             HashMap<Variable, TablePotential> results = algorithm.getPosteriorValues();
             printResults(algorithm);
 
@@ -427,6 +430,7 @@ public class StochasticPropagationTest {
             algorithm = returnChosenAlgorithm(asiaNet, algorithmName);
             algorithm.setPreResolutionEvidence(oneFinding);
             algorithm.setSampleSize(DEFAULT_SAMPLE_SIZE);
+            algorithm.setSeed(seed);
             results = algorithm.getPosteriorValues();
             printResults(algorithm);
 

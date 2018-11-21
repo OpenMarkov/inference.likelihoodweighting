@@ -38,7 +38,7 @@ public class StochasticPropagationTest {
 	private long seed = 10071856; // Tesla was born
 
     private StochasticPropagation algorithm; // A place to put the algorithm instance that tests need
-	public enum AlgorithmName {LIKELIHOOD_WEIGHTING, LOGIC_SAMPLING}; // Algorithms implemented
+	public enum AlgorithmName {LIKELIHOOD_WEIGHTING, LOGIC_SAMPLING} // Algorithms implemented
 	private AlgorithmName algorithmName;
 
 

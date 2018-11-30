@@ -29,7 +29,7 @@ import java.util.*;
  *
  * @author ibermejo
  * @author fjdiez
- * @author iagoparis
+ * @author iagoparis - spring 2018
  * @version 1.0
  */
 

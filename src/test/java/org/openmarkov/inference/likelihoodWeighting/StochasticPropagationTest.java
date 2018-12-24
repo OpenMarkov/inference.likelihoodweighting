@@ -25,7 +25,7 @@ import static org.junit.Assert.assertEquals;
  /*
  * Tests for likelihood weighting and logic sampling
  *
- * @author iagoparis
+ * @author iagoparis - spring 2018
  * @version 1.0
  */
 

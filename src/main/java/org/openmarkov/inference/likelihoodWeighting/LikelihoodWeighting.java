@@ -79,7 +79,7 @@ public class LikelihoodWeighting extends StochasticPropagation implements Propag
 		// Weight by conditional probabilities of evidence findings
 		double weight = 1.0;
 		for (Potential potential : potentialsOfEvidence) {
-			// [Íñigo] Ignore potentials that belong to parentless nodes as they are constant across samples
+			// [Iñigo] Ignore potentials that belong to parentless nodes as they are constant across samples
 
 			// [Iago] It means: don't enter if parentless evidence node with P(sample) != 0. It is rebasing
             // the maximum weight to 1 in the case of a common factor reducing every sample

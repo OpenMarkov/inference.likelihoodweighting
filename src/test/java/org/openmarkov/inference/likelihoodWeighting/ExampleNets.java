@@ -7,7 +7,6 @@
 
 package org.openmarkov.inference.likelihoodWeighting;
 
-import org.junit.Test;
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;

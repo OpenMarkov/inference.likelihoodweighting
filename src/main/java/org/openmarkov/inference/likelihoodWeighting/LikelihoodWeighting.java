@@ -6,6 +6,10 @@
  */
 package org.openmarkov.inference.likelihoodWeighting;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+
 import org.openmarkov.core.exception.*;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.inference.tasks.Propagation;
@@ -14,7 +18,7 @@ import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.modelUncertainty.XORShiftRandom;
 import org.openmarkov.core.model.network.potential.Potential;
 
-import java.util.*;
+
 
 /**
  * Likelihood Weighting algorithm for bayesian networks.

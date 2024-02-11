@@ -9,18 +9,19 @@
 package org.openmarkov.inference.likelihoodWeighting;
 
 
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.openmarkov.core.exception.*;
 import org.openmarkov.core.model.network.*;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import java.util.*;
 
 
-import static org.junit.Assert.assertEquals;
 
  /*
  * Tests for likelihood weighting and logic sampling
@@ -43,7 +44,7 @@ public class StochasticPropagationTest {
 
 
 	// Sets a five-node net as default and a max error for stochastic deviation.
-	@Before public void setUp() throws NodeNotFoundException {
+	@BeforeAll public void setUp() throws NodeNotFoundException {
 		defaultNet = ExampleNets.bigNet();
 		maxError = 2E-2;
 	}
@@ -64,9 +65,9 @@ public class StochasticPropagationTest {
             variablesToSort.add(defaultNet.getVariable("C"));
             variablesToSort.add(defaultNet.getVariable("D"));
             List<Variable> sortedVariables = ProbNetOperations.sortTopologically(defaultNet, variablesToSort);
-            Assert.assertEquals(sortedVariables.get(0), defaultNet.getVariable("C"));
-            Assert.assertEquals(sortedVariables.get(1), defaultNet.getVariable("B"));
-            Assert.assertEquals(sortedVariables.get(2), defaultNet.getVariable("D"));
+            Assertions.assertEquals(sortedVariables.get(0), defaultNet.getVariable("C"));
+            Assertions.assertEquals(sortedVariables.get(1), defaultNet.getVariable("B"));
+            Assertions.assertEquals(sortedVariables.get(2), defaultNet.getVariable("D"));
             System.out.println("OK");
         }
     }

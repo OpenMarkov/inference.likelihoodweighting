@@ -9,9 +9,7 @@
 package org.openmarkov.inference.likelihoodWeighting;
 
 
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.openmarkov.core.exception.*;
 import org.openmarkov.core.model.network.*;
 import org.openmarkov.core.model.network.potential.PotentialRole;
@@ -31,6 +29,7 @@ import java.util.*;
  */
 
 // Tests for LikelihoodWeighting and LogicalSampling classes. Detailed explanations in each test header.
+@TestInstance(TestInstance.Lifecycle.PER_METHOD)
 public class StochasticPropagationTest {
 
 	private ProbNet defaultNet;
@@ -44,7 +43,7 @@ public class StochasticPropagationTest {
 
 
 	// Sets a five-node net as default and a max error for stochastic deviation.
-	@BeforeAll public void setUp() throws NodeNotFoundException {
+	@BeforeEach public void setUp() throws NodeNotFoundException {
 		defaultNet = ExampleNets.bigNet();
 		maxError = 2E-2;
 	}

@@ -11,21 +11,4 @@
 
     <artifactId>org.openmarkov.inference.likelihoodWeighting</artifactId>
     <version>0.3.0-SNAPSHOT</version>
-
-    <dependencies>
-        <dependency>
-            <groupId>org.openmarkov</groupId>
-            <artifactId>org.openmarkov.inference.huginPropagation</artifactId>
-            <version>0.3.0-SNAPSHOT</version>
-        </dependency>
-        <!---->
-        <!--<dependency>-->
-        <!--<groupId>org.openmarkov</groupId>-->
-        <!--<artifactId>org.openmarkov.core</artifactId>-->
-        <!--<version>0.3.0-SNAPSHOT</version>-->
-        <!--<type>test-jar</type>-->
-        <!--<scope>test</scope>-->
-        <!--</dependency>-->
-
-    </dependencies>
 </project>
